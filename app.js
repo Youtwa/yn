@@ -242,7 +242,6 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var inv = rand(8);
     await sb.from('people').upsert({ id: user.id, name: name, phone: phone, invite_code: inv, about: JSON.stringify({ state: 'active' }) });
     if (code) await joinByCode(code, user.id);
-    try { if (!parseAbout(me.about).recovery) await issueRecoveryCode(true); } catch (e) {}
     await enter(user);
   };
 
@@ -270,6 +269,9 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     applyLang(parseAbout(me.about).lang || localStorage.getItem('yn_lang') || 'ar');
     applyTheme(parseAbout(me.about).theme || localStorage.getItem('yn_theme') || 'dark');
     applySounds(parseAbout(me.about));
+    if (!parseAbout(me.about).recovery) {
+      setTimeout(function () { issueRecoveryCode(true).catch(function () {}); }, 1200);
+    }
     showTab('chats');
     await loadContacts();
     loadStories();
@@ -1322,7 +1324,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 65;
+  var APP_V = 66;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
