@@ -424,3 +424,25 @@ html[data-theme="light"] .empty{color:#7d8c84}
 html[data-theme="light"] .scircle{background:#e8efe9;border-color:#d6ddd5;color:#1d5c46}
 html[data-theme="light"] .sicon{color:#4f6b5f}
 html[data-theme="light"] .srow.red .slabel2,html[data-theme="light"] .srow.red .sicon{color:#d63d2b}
+
+/* ---------- chat header + composer layout (both directions) ---------- */
+#screen-chat header{
+  display:flex;align-items:center;gap:10px;
+  padding:calc(10px + var(--safe-top)) 12px 10px;
+  background:rgba(10,30,24,.94);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(8px);width:100%;box-sizing:border-box;
+}
+#screen-chat header .peer{flex:1 1 auto;min-width:0;color:#cfe6dc;font-size:15.5px;font-weight:600;
+  text-align:right;padding-inline-end:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#screen-chat header .call{flex:0 0 40px;width:40px;height:40px}
+html[dir="ltr"] #screen-chat header .peer{text-align:left;padding-inline-end:0;padding-inline-start:6px}
+html[data-theme="light"] #screen-chat header{background:rgba(255,255,255,.97);border-bottom-color:#ddd8c6}
+html[data-theme="light"] #screen-chat header .peer{color:#12261e}
+
+#composer{
+  display:flex;align-items:center;gap:7px;
+  padding:7px 8px calc(7px + var(--safe-bottom));
+  width:100%;box-sizing:border-box;
+}
+#composer #text{flex:1 1 auto;min-width:0;width:auto}
+#composer #photo-btn,#composer #mic-btn,#composer #send-btn{flex:0 0 42px;width:42px;height:42px;min-width:42px}
