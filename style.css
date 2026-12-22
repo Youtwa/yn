@@ -150,3 +150,7 @@ input,button{font-family:inherit}
 .vbtn{width:34px;height:34px;border-radius:50%;border:1px solid #2f6b55;background:rgba(23,185,120,.18);
   color:#bff5dc;font-size:12px;display:grid;place-items:center;padding:0}
 .vdur{font-size:12px;color:#9dc6b6;direction:ltr}
+
+.wave{display:inline-flex;align-items:center;gap:2px;height:26px;margin:0 4px}
+.wbar{display:block;width:3px;border-radius:2px;background:#3f7561;transition:background .12s}
+.wbar.on{background:#7ef0bb}
