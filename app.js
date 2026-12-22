@@ -850,6 +850,34 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     showCodeSheet(code);
     return code;
   }
+  var rowPass = document.getElementById('row-pass');
+  if (rowPass) rowPass.onclick = function () {
+    document.getElementById('ps-msg').textContent = '';
+    document.getElementById('ps-1').value = '';
+    document.getElementById('ps-2').value = '';
+    document.getElementById('pass-sheet').hidden = false;
+  };
+  var psClose = document.getElementById('ps-close');
+  if (psClose) psClose.onclick = function () { document.getElementById('pass-sheet').hidden = true; };
+  var psGo = document.getElementById('ps-go');
+  if (psGo) psGo.onclick = async function () {
+    var a = document.getElementById('ps-1').value;
+    var b2 = document.getElementById('ps-2').value;
+    var msg = document.getElementById('ps-msg');
+    msg.style.color = '#ef5b46';
+    if (a.length < 6) { msg.textContent = t('forgot_short_pass'); return; }
+    if (a !== b2) { msg.textContent = t('pass_mismatch'); return; }
+    msg.textContent = '…';
+    var r = await edge({ action: 'change_pw', pass: a });
+    if (r && r.ok) {
+      msg.style.color = '#17b978';
+      msg.textContent = t('pass_ok');
+      setTimeout(function () { document.getElementById('pass-sheet').hidden = true; }, 1500);
+    } else {
+      msg.textContent = t('forgot_fail');
+    }
+  };
+
   var rowCode = document.getElementById('row-code');
   if (rowCode) rowCode.onclick = function () { issueRecoveryCode(false); };
   var codeCopy = document.getElementById('code-copy');
@@ -1294,7 +1322,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 64;
+  var APP_V = 65;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
