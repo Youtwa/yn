@@ -108,6 +108,23 @@ input,button{font-family:inherit}
 #send-btn{background:linear-gradient(180deg,var(--accent),var(--accent2));color:#04140e;border:0;font-size:17px}
 #photo-btn:active,#send-btn:active{transform:scale(.94)}
 
+/* ---------- video call ---------- */
+#remote-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}
+#local-video{
+  position:absolute;top:calc(14px + var(--safe-top));right:14px;width:104px;height:150px;object-fit:cover;
+  border-radius:14px;border:1px solid rgba(255,255,255,.28);background:#0a0a0a;display:none;z-index:3;
+  transform:scaleX(-1);
+}
+#local-video.rear{transform:none}
+#call.video{padding:0;background:#000}
+#call.video .call-card{display:none}
+#call.video #remote-video{display:block}
+#call.video #local-video{display:block}
+#call.video .call-actions{position:absolute;left:0;right:0;bottom:calc(30px + var(--safe-bottom));margin:0;z-index:4}
+#call.video .call-name{position:absolute;top:calc(12px + var(--safe-top));left:0;right:0;z-index:4;font-size:16px;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+#call.video .call-status{position:absolute;top:calc(36px + var(--safe-top));left:0;right:0;z-index:4;font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+#call.video .avatar{display:none}
+
 /* ---------- call ---------- */
 .overlay{
   position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
