@@ -133,7 +133,8 @@ window.I18N = {
   "last_seen_yesterday": "آخر ظهور أمس {t}",
   "typing": "يكتب الآن…",
   "add_invite_hint": "صيفط ليه رابط الدعوة من تحت.",
-  "toast_add_fail": "ما تصاوبش الاتصال. عاود."
+  "toast_add_fail": "ما تصاوبش الاتصال. عاود.",
+  "toast_cam_perm": "خاصنا إذن الكاميرا"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -268,7 +269,8 @@ window.I18N = {
   "last_seen_yesterday": "Vu hier {t}",
   "typing": "écrit…",
   "add_invite_hint": "Envoyez-lui le lien d'invitation ci-dessous.",
-  "toast_add_fail": "Contact non ajouté. Réessayez."
+  "toast_add_fail": "Contact non ajouté. Réessayez.",
+  "toast_cam_perm": "Autorisez la caméra"
  },
  "en": {
   "tag": "Chat and calls",
@@ -403,6 +405,7 @@ window.I18N = {
   "last_seen_yesterday": "Last seen yesterday {t}",
   "typing": "typing…",
   "add_invite_hint": "Send them the invite link below.",
-  "toast_add_fail": "Contact not added. Try again."
+  "toast_add_fail": "Contact not added. Try again.",
+  "toast_cam_perm": "Camera permission needed"
  }
 };
