@@ -1589,8 +1589,9 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     }
     seen = {};
     var cached = cacheGet(threadKey(peer.id));
+    paintedIds = '';
     if (cached && cached.length) {
-      try { renderThreadList(cached); scrollBottom(); } catch (e) {}
+      try { renderThreadList(cached); scrollBottom(); paintedIds = cached.map(function (m) { return m.id; }).join(','); } catch (e) {}
     }
     await loadMessages();
     markRead();
@@ -1645,8 +1646,16 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       cacheSet(threadKey(peer.id), []);
       return;
     }
+    var freshIds = list.map(function (m) { return m.id; }).join(',');
+    if (paintedIds && paintedIds === freshIds) {
+      // already on screen from the cache; only refresh the read ticks
+      cacheSet(threadKey(peer.id), list.slice(-120));
+      scrollBottom();
+      return;
+    }
     renderThreadList(list);
     scrollBottom();
+    paintedIds = freshIds;
     cacheSet(threadKey(peer.id), list.slice(-120));
   }
 
@@ -1796,6 +1805,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       .subscribe();
   }
 
+  var paintedIds = '';
   var marking = false;
   async function markRead() {
     if (marking || document.visibilityState !== 'visible' || !me || !peer) return;
@@ -1937,7 +1947,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 81;
+  var APP_V = 82;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
