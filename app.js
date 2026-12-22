@@ -593,6 +593,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     setT('val-tone', soundName('tone', ab.tone || 'tone-01'));
     var t = document.getElementById('tgl-notif');
     if (t) t.classList.toggle('on', localStorage.getItem('yn_notif') !== '0');
+    fillUpdateRow();
   }
   document.getElementById('pav-wrap').onclick = function () { document.getElementById('avatar-file').click(); };
   document.getElementById('row-photo').onclick = function () { document.getElementById('avatar-file').click(); };
@@ -758,6 +759,69 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       toast(t('lang_saved'), 1400);
     };
   });
+  // ---------------- in-app update ----------------
+  var updateReady = false;
+  function apkVersion() {
+    try { return parseInt(window.TCHAT_APK_VERSION || (window.TCHAT_APK && window.TCHAT_APK.version) || 0, 10) || 0; } catch (e) { return 0; }
+  }
+  function setUpdateVal(txt, hot) {
+    var el = document.getElementById('val-update');
+    if (!el) return;
+    el.textContent = txt;
+    el.style.color = hot ? '#ef5b46' : '#17b978';
+  }
+  async function checkUpdate(silent) {
+    if (!silent) setUpdateVal(t('update_checking'), false);
+    var j = null;
+    try {
+      var r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      j = await r.json();
+    } catch (e) {
+      if (!silent) { setUpdateVal(t('update_fail'), true); toast(t('update_fail'), 1600); }
+      return false;
+    }
+    var remote = parseInt(j.web || 0, 10) || 0;
+    var apkRemote = parseInt(j.apk || 0, 10) || 0;
+    var apkHere = apkVersion();
+    if (apkRemote > apkHere && j.apkUrl) {
+      updateReady = true;
+      setUpdateVal(t('update_ready'), true);
+      if (!silent) {
+        if (window.confirm && !window.TCHAT_APK) { location.href = j.apkUrl; }
+        else { toast(t('update_apk'), 3000); location.href = j.apkUrl; }
+      }
+      return true;
+    }
+    if (remote > APP_V) {
+      updateReady = true;
+      setUpdateVal(t('update_ready'), true);
+      if (silent) { toast(t('update_ready'), 2600); return true; }
+      try {
+        var keys = await caches.keys();
+        await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      } catch (e) {}
+      try {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(function (x) { return x.unregister(); }));
+      } catch (e) {}
+      setUpdateVal(t('update_applying'), false);
+      setTimeout(function () { location.replace(location.pathname + '?u=' + Date.now()); }, 500);
+      return true;
+    }
+    updateReady = false;
+    setUpdateVal(t('update_latest'), false);
+    if (!silent) toast(t('update_latest'), 1800);
+    return false;
+  }
+  function fillUpdateRow() {
+    var el = document.getElementById('val-update');
+    if (!el) return;
+    el.textContent = updateReady ? t('update_ready') : t('version_n', { n: APP_V });
+    el.style.color = updateReady ? '#ef5b46' : '#8b9c94';
+  }
+  var rowUpdate = document.getElementById('row-update');
+  if (rowUpdate) rowUpdate.onclick = function () { checkUpdate(false); };
+
   function privPrefs() {
     var a = parseAbout(me && me.about);
     return { who: a.priv_who === 'me' ? 'me' : 'contacts', ticks: a.priv_ticks === 0 ? 0 : 1, lastseen: a.priv_lastseen === 0 ? 0 : 1 };
@@ -1159,6 +1223,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
+  var APP_V = 62;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
@@ -1761,5 +1826,6 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       });
       navigator.serviceWorker.register('sw.js').then(function (reg) { reg.update().catch(function () {}); }).catch(function () {});
     }
+    setTimeout(function () { checkUpdate(true).catch(function () {}); }, 6000);
   })();
 })();
