@@ -410,10 +410,12 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   async function loadStories() {
     try {
       var r = await sb.from('stories')
-        .select('id,owner,path,kind,caption,created_at,expires_at')
+        .select('*')
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: true });
-      stories = (r.data || []);
+      stories = (r.data || []).filter(function (x) {
+        return x.owner === me.id || x.audience !== 'me';
+      });
     } catch (e) { stories = []; }
     renderStoryBar();
     if (tab === 'status') renderStatusPage();
@@ -520,7 +522,9 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       var path = me.id + '/story-' + Date.now() + '.jpg';
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
       if (up.error) { toast(t('toast_story_fail')); return; }
-      var r = await sb.from('stories').insert({ owner: me.id, kind: 'photo', path: path });
+      var aud = privPrefs().who === 'me' ? 'me' : 'contacts';
+      var r = await sb.from('stories').insert({ owner: me.id, kind: 'photo', path: path, audience: aud });
+      if (r.error && /audience/.test(r.error.message || '')) r = await sb.from('stories').insert({ owner: me.id, kind: 'photo', path: path });
       if (r.error) { toast(t('toast_story_fail')); return; }
       await loadStories();
       toast(t('toast_story_ok'), 1400);
@@ -754,8 +758,47 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       toast(t('lang_saved'), 1400);
     };
   });
-  document.getElementById('row-privacy').onclick = function () { document.getElementById('privacy-sheet').hidden = false; };
+  function privPrefs() {
+    var a = parseAbout(me && me.about);
+    return { who: a.priv_who === 'me' ? 'me' : 'contacts', ticks: a.priv_ticks === 0 ? 0 : 1, lastseen: a.priv_lastseen === 0 ? 0 : 1 };
+  }
+  function fillPrivacy() {
+    var pv = privPrefs();
+    var w = document.getElementById('priv-who-val');
+    var tk = document.getElementById('priv-ticks-val');
+    var ls = document.getElementById('priv-lastseen-val');
+    if (w) w.textContent = pv.who === 'me' ? t('privacy_who_me') : t('privacy_who_contacts');
+    if (tk) tk.textContent = pv.ticks ? t('privacy_on') : t('privacy_off');
+    if (ls) ls.textContent = pv.lastseen ? t('privacy_on') : t('privacy_off');
+  }
+  document.getElementById('row-privacy').onclick = function () {
+    fillPrivacy();
+    document.getElementById('privacy-sheet').hidden = false;
+  };
   document.getElementById('privacy-close').onclick = function () { document.getElementById('privacy-sheet').hidden = true; };
+  (function () {
+    var who = document.getElementById('priv-who');
+    var tk = document.getElementById('priv-ticks');
+    var ls = document.getElementById('priv-lastseen');
+    if (who) who.onclick = async function () {
+      var next = privPrefs().who === 'me' ? 'contacts' : 'me';
+      await saveAbout({ priv_who: next });
+      fillPrivacy();
+      toast(next === 'me' ? t('privacy_who_me') : t('privacy_who_contacts'), 1200);
+    };
+    if (tk) tk.onclick = async function () {
+      var next = privPrefs().ticks ? 0 : 1;
+      await saveAbout({ priv_ticks: next });
+      fillPrivacy();
+      toast(next ? t('privacy_on') : t('privacy_off'), 1200);
+    };
+    if (ls) ls.onclick = async function () {
+      var next = privPrefs().lastseen ? 0 : 1;
+      await saveAbout({ priv_lastseen: next });
+      fillPrivacy();
+      toast(next ? t('privacy_on') : t('privacy_off'), 1200);
+    };
+  })();
   document.getElementById('row-help').onclick = function () { document.getElementById('help-sheet').hidden = false; };
   document.getElementById('help-close').onclick = function () { document.getElementById('help-sheet').hidden = true; };
   document.getElementById('row-invite').onclick = async function () {
@@ -998,6 +1041,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   var marking = false;
   async function markRead() {
     if (marking || document.visibilityState !== 'visible' || !me || !peer) return;
+    if (!privPrefs().ticks) return;
     marking = true;
     try {
       await sb.from('messages').update({ read_at: new Date().toISOString() })
@@ -1190,6 +1234,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   var lastSeenSent = 0;
   function pingLastSeen() {
     if (!me) return;
+    if (!privPrefs().lastseen) return;
     if (Date.now() - lastSeenSent < 60000) return;
     lastSeenSent = Date.now();
     saveAbout({ last_seen: Date.now() }).catch(function () {});
