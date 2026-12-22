@@ -151,6 +151,29 @@ input,button{font-family:inherit}
   color:#bff5dc;font-size:12px;display:grid;place-items:center;padding:0}
 .vdur{font-size:12px;color:#9dc6b6;direction:ltr}
 
-.wave{display:inline-flex;align-items:center;gap:2px;height:26px;margin:0 4px}
-.wbar{display:block;width:3px;border-radius:2px;background:#3f7561;transition:background .12s}
-.wbar.on{background:#7ef0bb}
+/* ---------- auth (v2) ---------- */
+#auth{align-items:center;justify-content:flex-start;padding:56px 22px calc(28px + var(--safe-bottom));gap:6px;text-align:center;overflow-y:auto}
+#auth form{width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px;margin-top:14px;text-align:right}
+#auth label{color:var(--dim);font-size:13px;margin-top:4px}
+#auth input{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:16px}
+#auth .primary{margin-top:10px}
+.switch{color:var(--dim);font-size:14px;text-align:center;margin:6px 0 0}
+
+/* ---------- contacts ---------- */
+.list{flex:1;overflow-y:auto;padding:6px 8px calc(20px + var(--safe-bottom))}
+.crow{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:14px}
+.crow:active{background:#10241d}
+.avatar-s{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#1d5c46,#0c241d);border:1px solid #245445;color:#bff5dc;font-weight:700;font-size:18px}
+.cinfo{flex:1;min-width:0}
+.cname{font-size:16px;font-weight:600;color:#eaf5f0}
+.clast{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.ctime{font-size:11px;color:#6f9488;align-self:flex-start;margin-top:4px}
+
+/* ---------- sheet ---------- */
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;width:100%;max-width:380px;
+  display:flex;flex-direction:column;gap:10px;text-align:right}
+.sheet h3{margin:0 0 4px;font-size:18px;text-align:center}
+.sheet label{color:var(--dim);font-size:13px}
+.sheet input{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+.sheet .link{font-size:14px}
