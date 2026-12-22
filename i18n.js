@@ -171,7 +171,19 @@ window.I18N = {
   "pass_repeat": "عاودها",
   "pass_save": "سجل",
   "pass_mismatch": "الجوج ماشي كيفكيف.",
-  "pass_ok": "تبدلت كلمة السر."
+  "pass_ok": "تبدلت كلمة السر.",
+  "grp_new": "مكالمة جماعية",
+  "grp_join": "دخل بكود",
+  "grp_title": "مكالمة جماعية",
+  "grp_share": "صيفط الرابط",
+  "grp_join_title": "دخل لغرفة بكود",
+  "grp_join_hint": "كتب الكود اللي عطاك صاحبك.",
+  "grp_code": "الكود",
+  "grp_enter": "دخل",
+  "grp_weak": "الاتصال ضعيف",
+  "grp_full": "الغرفة عامرة (4 أشخاص)",
+  "grp_left": "خرجتي من الغرفة",
+  "grp_bad_code": "الكود قصير"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -344,7 +356,19 @@ window.I18N = {
   "pass_repeat": "Répétez",
   "pass_save": "Enregistrer",
   "pass_mismatch": "Les deux ne correspondent pas.",
-  "pass_ok": "Mot de passe changé."
+  "pass_ok": "Mot de passe changé.",
+  "grp_new": "Appel de groupe",
+  "grp_join": "Rejoindre par code",
+  "grp_title": "Appel de groupe",
+  "grp_share": "Envoyer le lien",
+  "grp_join_title": "Rejoindre une salle",
+  "grp_join_hint": "Entrez le code qu'on vous a donné.",
+  "grp_code": "Code",
+  "grp_enter": "Entrer",
+  "grp_weak": "Connexion faible",
+  "grp_full": "Salle pleine (4 personnes)",
+  "grp_left": "Vous avez quitté",
+  "grp_bad_code": "Code trop court"
  },
  "en": {
   "tag": "Chat and calls",
@@ -517,6 +541,18 @@ window.I18N = {
   "pass_repeat": "Repeat it",
   "pass_save": "Save",
   "pass_mismatch": "The two do not match.",
-  "pass_ok": "Password changed."
+  "pass_ok": "Password changed.",
+  "grp_new": "Group call",
+  "grp_join": "Join with a code",
+  "grp_title": "Group call",
+  "grp_share": "Send the link",
+  "grp_join_title": "Join a room",
+  "grp_join_hint": "Type the code you were given.",
+  "grp_code": "Code",
+  "grp_enter": "Enter",
+  "grp_weak": "Weak connection",
+  "grp_full": "Room is full (4 people)",
+  "grp_left": "You left the room",
+  "grp_bad_code": "Code too short"
  }
 };
