@@ -357,9 +357,8 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       $('#add-msg').innerHTML = t('toast_not_registered') + '<br>' + t('add_invite_hint');
       return;
     }
-    var r = await sb.from('contacts').upsert([{ owner: me.id, contact: other.id }]);
-    if (r.error) { $('#add-msg').textContent = t('toast_add_fail'); return; }
-    edge({ action: 'link', to: other.id }).catch(function () {});
+    var r = await edge({ action: 'link', to: other.id });
+    if (!r || !r.ok) { $('#add-msg').textContent = t('toast_add_fail'); return; }
     $('#add-sheet').hidden = true;
     await loadContacts();
     openChat({ id: other.id, name: other.name });
