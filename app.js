@@ -1082,7 +1082,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     el.style.color = hot ? '#ef5b46' : '#17b978';
   }
   async function checkUpdate(silent) {
-    if (!silent) setUpdateVal(t('update_checking'), false);
+    if (!silent) setUpdateVal(t('update_applying'), false);
     var j = null;
     try {
       var r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1111,7 +1111,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     }
     if (remote > APP_V) {
       updateReady = true;
-      setUpdateVal(t('update_ready'), true);
+      setUpdateVal(t('update_applying'), true);
       if (silent) { toast(t('update_ready'), 2600); return true; }
       try {
         var keys = await caches.keys();
@@ -1126,14 +1126,14 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       return true;
     }
     updateReady = false;
-    setUpdateVal(t('update_latest'), false);
-    if (!silent) toast(t('update_latest'), 1800);
+    setUpdateVal('', false);
+    if (!silent) toast(t('update_latest'), 1600);
     return false;
   }
   function fillUpdateRow() {
     var el = document.getElementById('val-update');
     if (!el) return;
-    el.textContent = updateReady ? t('update_ready') : t('version_n', { n: APP_V });
+    el.textContent = updateReady ? t('update_ready') : '';
     el.style.color = updateReady ? '#ef5b46' : '#8b9c94';
   }
   var rowUpdate = document.getElementById('row-update');
@@ -1725,7 +1725,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 73;
+  var APP_V = 74;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
