@@ -128,3 +128,7 @@ input,button{font-family:inherit}
   background:#123027;border:1px solid var(--line);color:var(--text);padding:10px 18px;
   border-radius:20px;font-size:14px;z-index:80;max-width:86vw;text-align:center;
 }
+
+.sig{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 9px;margin:0 2px}
+.sig.on{background:#2ee08a;box-shadow:0 0 6px #2ee08a}
+.sig.off{background:#7a3a30}
