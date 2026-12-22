@@ -654,6 +654,8 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   var soundKind = 'ring';
   function openSoundSheet(kind) {
     soundKind = kind;
+    var ttl = document.getElementById('sound-title');
+    if (ttl) ttl.textContent = t(kind === 'ring' ? 'row_ring' : 'row_tone');
     var ab = parseAbout(me.about);
     var cur = kind === 'ring' ? (ab.ring || 'ring-01') : (ab.tone || 'tone-01');
     var list = soundList(kind);
