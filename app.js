@@ -434,9 +434,46 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     if (d.charAt(0) === '0') d = '212' + d.slice(1);
     return d;
   }
+  function hasBridge() {
+    return !!(window.TwajrApp && typeof window.TwajrApp.pickContacts === 'function');
+  }
+  async function pickPhoneContacts() {
+    if (hasBridge()) {
+      try {
+        var res = window.TwajrApp.pickContacts();
+        if (res && typeof res.then === 'function') res = await res;
+        if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = []; } }
+        return res || [];
+      } catch (e) { return []; }
+    }
+    if (navigator.contacts && navigator.contacts.select) {
+      return await navigator.contacts.select(['tel'], { multiple: true });
+    }
+    return null;
+  }
+  function entriesToNumbers(picked) {
+    var out = [];
+    (picked || []).forEach(function (c) {
+      if (typeof c === 'string') {
+        var n0 = intlPhone(c);
+        if (n0) out.push(n0);
+        return;
+      }
+      var tels = (c && (c.tel || c.tels || c.phones)) || [];
+      if (typeof tels === 'string') tels = [tels];
+      if (c && c.phone) tels = tels.concat([c.phone]);
+      if (c && c.number) tels = tels.concat([c.number]);
+      tels.forEach(function (raw) {
+        if (raw && typeof raw === 'object') raw = raw.number || raw.value || raw.tel || '';
+        var n = intlPhone(raw);
+        if (n && n.length >= 10 && out.indexOf(n) < 0) out.push(n);
+      });
+    });
+    return out;
+  }
   var bookBtn = document.getElementById('add-book');
   if (bookBtn) {
-    if (!(navigator.contacts && navigator.contacts.select)) {
+    if (!hasBridge() && !(navigator.contacts && navigator.contacts.select)) {
       bookBtn.hidden = true;
     } else {
       bookBtn.onclick = async function () {
@@ -446,18 +483,13 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
         msg.textContent = t('book_reading');
         var picked = [];
         try {
-          picked = await navigator.contacts.select(['tel'], { multiple: true });
+          picked = await pickPhoneContacts();
         } catch (e) {
           msg.textContent = t('book_fail');
           return;
         }
-        var nums = [];
-        (picked || []).forEach(function (c) {
-          (c.tel || []).forEach(function (raw) {
-            var n = intlPhone(raw);
-            if (n && n.length >= 10 && nums.indexOf(n) < 0) nums.push(n);
-          });
-        });
+        if (picked === null) { msg.textContent = t('book_fail'); return; }
+        var nums = entriesToNumbers(picked);
         if (!nums.length) { msg.textContent = t('book_empty'); return; }
         nums = nums.slice(0, 40);
         msg.textContent = t('book_searching');
@@ -1900,7 +1932,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 79;
+  var APP_V = 80;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
