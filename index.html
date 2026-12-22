@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="style.css?v=67">
 </head>
 <body>
 
@@ -81,6 +81,10 @@
   </section>
 
   <section id="tab-calls" class="tabpage" hidden>
+    <div class="groupbar">
+      <button id="grp-new" class="pillbtn" data-i18n="grp_new">مكالمة جماعية</button>
+      <button id="grp-join" class="pillbtn ghost" data-i18n="grp_join">دخل بكود</button>
+    </div>
     <main id="call-list" class="list"></main>
   </section>
 
@@ -345,6 +349,33 @@
   </div>
 </div>
 
+<!-- ============ group room ============ -->
+<div id="room" class="overlay roomov" hidden>
+  <div class="room-top">
+    <div class="room-title"><span data-i18n="grp_title">مكالمة جماعية</span> <span id="room-code" class="room-code">—</span></div>
+    <button id="room-share" class="room-btn small" data-i18n="grp_share">صيفط الرابط</button>
+  </div>
+  <div id="room-grid" class="room-grid"></div>
+  <p id="room-msg" class="room-msg"></p>
+  <div class="room-actions">
+    <button id="room-mic" class="btn-round gray">🎤</button>
+    <button id="room-cam" class="btn-round gray">📷</button>
+    <button id="room-flip" class="btn-round gray">🔄</button>
+    <button id="room-leave" class="btn-round red">✕</button>
+  </div>
+</div>
+
+<div id="grp-sheet" class="overlay" hidden>
+  <div class="sheet">
+    <h3 data-i18n="grp_join_title">دخل لغرفة بكود</h3>
+    <p class="shint" data-i18n="grp_join_hint">كتب الكود اللي عطاك صاحبك.</p>
+    <div class="field"><label for="grp-code" data-i18n="grp_code">الكود</label><input id="grp-code" type="text" autocapitalize="characters" placeholder="ABC123"></div>
+    <p id="grp-msg" class="hintline"></p>
+    <button id="grp-go" class="primary" data-i18n="grp_enter">دخل</button>
+    <button id="grp-close" class="link" data-i18n="close">سد</button>
+  </div>
+</div>
+
 <!-- ============ call ============ -->
 <div id="call" class="overlay" hidden>
   <video id="remote-video" autoplay playsinline></video>
@@ -363,6 +394,6 @@
 <script src="vendor/supabase.js?v=45"></script>
 <script src="config.js?v=51"></script>
 <script src="i18n.js?v=65"></script>
-<script src="app.js?v=66"></script>
+<script src="app.js?v=67"></script>
 </body>
 </html>
