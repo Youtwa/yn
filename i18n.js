@@ -134,7 +134,12 @@ window.I18N = {
   "typing": "يكتب الآن…",
   "add_invite_hint": "صيفط ليه رابط الدعوة من تحت.",
   "toast_add_fail": "ما تصاوبش الاتصال. عاود.",
-  "toast_cam_perm": "خاصنا إذن الكاميرا"
+  "toast_cam_perm": "خاصنا إذن الكاميرا",
+  "privacy_lastseen": "آخر ظهور",
+  "privacy_who_contacts": "صحابي",
+  "privacy_who_me": "غير أنا",
+  "privacy_on": "خدامة",
+  "privacy_off": "مطقية"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -270,7 +275,12 @@ window.I18N = {
   "typing": "écrit…",
   "add_invite_hint": "Envoyez-lui le lien d'invitation ci-dessous.",
   "toast_add_fail": "Contact non ajouté. Réessayez.",
-  "toast_cam_perm": "Autorisez la caméra"
+  "toast_cam_perm": "Autorisez la caméra",
+  "privacy_lastseen": "Dernière connexion",
+  "privacy_who_contacts": "Mes contacts",
+  "privacy_who_me": "Moi seulement",
+  "privacy_on": "Activé",
+  "privacy_off": "Désactivé"
  },
  "en": {
   "tag": "Chat and calls",
@@ -406,6 +416,11 @@ window.I18N = {
   "typing": "typing…",
   "add_invite_hint": "Send them the invite link below.",
   "toast_add_fail": "Contact not added. Try again.",
-  "toast_cam_perm": "Camera permission needed"
+  "toast_cam_perm": "Camera permission needed",
+  "privacy_lastseen": "Last seen",
+  "privacy_who_contacts": "My contacts",
+  "privacy_who_me": "Only me",
+  "privacy_on": "On",
+  "privacy_off": "Off"
  }
 };
