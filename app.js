@@ -246,28 +246,11 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   };
 
   async function joinByCode(code, myId) {
-    var r = await sb.from('people').select('id').eq('invite_code', code).limit(1).single();
-    if (r.error || !r.data) { toast(t('toast_invite_bad')); return; }
-    var other = r.data.id;
-    await sb.from('contacts').upsert([{ owner: myId, contact: other }, { owner: other, contact: myId }]);
-  }
-
-  function isAdmin() { return !!(me && me.phone && digits(me.phone) === digits(ADMIN_PHONE)); }
-  function showPending(name) {
-    $('#auth').hidden = true;
-    $('#screen-contacts').hidden = true;
-    $('#screen-chat').hidden = true;
-    var ps = document.getElementById('pending-screen');
-    if (ps) ps.hidden = false;
-    var el = document.getElementById('pending-name');
-    if (el) el.textContent = name || '';
-  }
-  async function checkApproved() {
-    if (!me) return;
-    var r = await sb.from('people').select('about').eq('id', me.id).maybeSingle();
-    var st = parseAbout(r.data && r.data.about).state || 'active';
-    if (st !== 'pending') { location.reload(); }
-    else { var el = document.getElementById('pending-msg'); if (el) el.textContent = t('pending_wait'); }
+    var res = await edge({ action: 'by_code', code: code });
+    var other = res && res.person;
+    if (!other || !other.id) { toast(t('toast_invite_bad')); return; }
+    var r2 = await sb.from('contacts').upsert([{ owner: myId, contact: other.id }, { owner: other.id, contact: myId }]);
+    if (r2.error) toast(t('toast_add_fail'));
   }
 
   async function enter(user) {
@@ -366,14 +349,16 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#add-do').onclick = async function () {
     var ph = digits($('#add-phone').value);
     if (ph.length < 8) { $('#add-msg').textContent = t('toast_phone_bad'); return; }
-    if (ph === digits(me.phone)) { $('#add-msg').textContent = 'هاد الرقم ديالك'; return; }
-    var r = await sb.from('people').select('id,name,phone').eq('phone', ph).limit(1);
-    if (r.error || !r.data || !r.data.length) {
-      $('#add-msg').innerHTML = 'هاد الرقم مازال ما مسجلش فـ Twajr.<br>صيفط ليه رابط الدعوة من تحت.';
+    if (ph === digits(me.phone)) { $('#add-msg').textContent = t('toast_phone_yours'); return; }
+    $('#add-msg').textContent = '…';
+    var res = await edge({ action: 'lookup', phone: ph });
+    var other = res && res.person;
+    if (!other || !other.id) {
+      $('#add-msg').innerHTML = t('toast_not_registered') + '<br>' + t('add_invite_hint');
       return;
     }
-    var other = r.data[0];
-    await sb.from('contacts').upsert([{ owner: me.id, contact: other.id }, { owner: other.id, contact: me.id }]);
+    var r = await sb.from('contacts').upsert([{ owner: me.id, contact: other.id }, { owner: other.id, contact: me.id }]);
+    if (r.error) { $('#add-msg').textContent = t('toast_add_fail'); return; }
     $('#add-sheet').hidden = true;
     await loadContacts();
     openChat({ id: other.id, name: other.name });
@@ -1228,6 +1213,14 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     obj.from = me.id;
     obj.to = peer.id;
     callChan.send({ type: 'broadcast', event: 'sig', payload: obj });
+  }
+
+  function edge(body) {
+    return fetch(CFG.url + '/functions/v1/yn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CFG.key, 'apikey': CFG.key },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); }).catch(function () { return {}; });
   }
 
   function pushNotify(to, kind) {
