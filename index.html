@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=64">
+<link rel="stylesheet" href="style.css?v=65">
 </head>
 <body>
 
@@ -107,6 +107,10 @@
       </div>
 
       <div class="sgroup">
+        <div class="srow" id="row-pass">
+          <span class="sicon"><svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2.4"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg></span><span class="slabel2" data-i18n="row_pass">كلمة السر</span>
+          <span class="sval" data-i18n="val_change">بدلها</span><span class="schev">‹</span>
+        </div>
         <div class="srow" id="row-code">
           <span class="sicon"><svg viewBox="0 0 24 24"><path d="M15.5 7.5a3.5 3.5 0 1 1-3.2 4.9L5 19.7V21H3v-2l7.3-7.3a3.5 3.5 0 0 1 5.2-4.2z"/></svg></span><span class="slabel2" data-i18n="row_code">كود الاسترجاع</span>
           <span class="sval" id="val-code" data-i18n="val_show">وري</span><span class="schev">‹</span>
@@ -317,6 +321,19 @@
   </div>
 </div>
 
+<!-- ============ change password ============ -->
+<div id="pass-sheet" class="overlay" hidden>
+  <div class="sheet">
+    <h3 data-i18n="pass_title">بدل كلمة السر</h3>
+    <p class="shint" data-i18n="pass_hint">كتب كلمة سر جديدة، 6 حروف على الأقل.</p>
+    <div class="field"><label for="ps-1" data-i18n="new_pass_label">كلمة السر الجديدة</label><input id="ps-1" type="password" placeholder="••••••"></div>
+    <div class="field"><label for="ps-2" data-i18n="pass_repeat">عاودها</label><input id="ps-2" type="password" placeholder="••••••"></div>
+    <p id="ps-msg" class="hintline"></p>
+    <button id="ps-go" class="primary" data-i18n="pass_save">سجل</button>
+    <button id="ps-close" class="link" data-i18n="close">سد</button>
+  </div>
+</div>
+
 <!-- ============ recovery code ============ -->
 <div id="code-sheet" class="overlay" hidden>
   <div class="sheet">
@@ -345,7 +362,7 @@
 
 <script src="vendor/supabase.js?v=45"></script>
 <script src="config.js?v=51"></script>
-<script src="i18n.js?v=64"></script>
-<script src="app.js?v=64"></script>
+<script src="i18n.js?v=65"></script>
+<script src="app.js?v=65"></script>
 </body>
 </html>
