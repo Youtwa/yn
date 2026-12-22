@@ -8,10 +8,10 @@ window.YN_CONFIG = {
     iceServers: [
       { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
       { urls: "stun:stun.relay.metered.ca:80" },
-      { urls: "turn:global.relay.metered.ca:80", username: "3e9617f41d0f89c49ba59840", credential: "<PASSWORD>" },
-      { urls: "turn:global.relay.metered.ca:443", username: "3e9617f41d0f89c49ba59840", credential: "<PASSWORD>" },
-      { urls: "turn:global.relay.metered.ca:443?transport=tcp", username: "3e9617f41d0f89c49ba59840", credential: "<PASSWORD>" },
-      { urls: "turns:global.relay.metered.ca:443?transport=tcp", username: "3e9617f41d0f89c49ba59840", credential: "<PASSWORD>" }
+      { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+      { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+      { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
+      { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
     ]
   }
 };
