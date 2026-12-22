@@ -140,7 +140,11 @@
     if (pw.length < 6) { $('#auth-err').textContent = 'كلمة السر خاصها 6 حروف على الأقل'; return; }
     var r = await sb.auth.signUp({ email: phoneToEmail(phone), password: pw });
     if (r.error) {
-      $('#auth-err').textContent = /already/i.test(r.error.message) ? 'هاد الرقم مسجل من قبل' : 'ما قدرناش نسجلو';
+      var em = (r.error && r.error.message) || '';
+      if (/already/i.test(em)) $('#auth-err').textContent = 'هاد الرقم مسجل من قبل';
+      else if (/rate limit/i.test(em)) $('#auth-err').textContent = 'واقيلا حاولت بزاف. تسنى شي دقيقة وعاود';
+      else if (/invalid/i.test(em)) $('#auth-err').textContent = 'الرقم ماشي صحيح';
+      else $('#auth-err').textContent = 'ما قدرناش نسجلو';
       return;
     }
     var user = r.data.user;
