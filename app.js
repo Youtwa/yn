@@ -16,6 +16,9 @@
 
   var LANG = 'ar';
   var online = {};
+  var peerTyping = 0;
+  var typingSentAt = 0;
+  var typingTimer = null;
   var lastSeen = {};
   function t(k, vars) {
     var tbl = (window.I18N && window.I18N[LANG]) || (window.I18N && window.I18N.ar) || {};
@@ -954,6 +957,14 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     marking = false;
   }
 
+  var typingThrottle = 0;
+  $('#text').addEventListener('input', function () {
+    var now = Date.now();
+    if (now - typingThrottle < 1800) return;
+    typingThrottle = now;
+    if (peer) send({ t: 'typing' });
+  });
+
   $('#composer').onsubmit = async function (e) {
     e.preventDefault();
     var input = $('#text');
@@ -1122,6 +1133,8 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     if (!st) return;
     var ct = contacts.filter(function (c) { return c.id === peer.id; })[0];
     var ls = (ct && ct.last_seen) || lastSeen[peer.id];
+    if (peerTyping && peerTyping > Date.now()) { st.textContent = t('typing'); st.classList.add('typing'); return; }
+    st.classList.remove('typing');
     st.textContent = on ? t('online') : (ls ? fmtLastSeen(ls) : '');
   }
   var lastSeenSent = 0;
@@ -1297,6 +1310,13 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
         var c = p.c;
         if (pc && remoteSet) { try { await pc.addIceCandidate(c); } catch (e) {} }
         else pendingCands.push(c);
+        return;
+      }
+      if (p.t === 'typing') {
+        peerTyping = Date.now() + 4000;
+        updatePeerStatus();
+        if (typingTimer) clearTimeout(typingTimer);
+        typingTimer = setTimeout(function () { peerTyping = 0; updatePeerStatus(); }, 4200);
         return;
       }
       if (p.t === 'bye') { endCall(false); return; }
