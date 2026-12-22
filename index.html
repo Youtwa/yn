@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=63">
+<link rel="stylesheet" href="style.css?v=64">
 </head>
 <body>
 
@@ -33,6 +33,7 @@
       </div>
       <button type="submit" class="primary" data-i18n="login_btn">دخل</button>
       <p class="switch"><span data-i18n="no_account">ما عندكش حساب؟</span> <button type="button" id="go-signup" class="link" data-i18n="signup_link">سجل</button></p>
+      <p class="switch"><button type="button" id="forgot-link" class="link" data-i18n="forgot_link">نسيت كلمة السر؟</button></p>
     </form>
 
     <form id="auth-signup" class="authform" hidden>
@@ -102,6 +103,13 @@
         <div class="srow" id="row-photo">
           <span class="sicon"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.6"/><circle cx="8.6" cy="9.6" r="1.5"/><path d="M4 17l4.6-4.4 3.3 3 2.6-2.3L20 17.6"/></svg></span><span class="slabel2" data-i18n="row_photo">الصورة</span>
           <span class="sval" id="val-photo" data-i18n="val_change">بدلها</span><span class="schev">‹</span>
+        </div>
+      </div>
+
+      <div class="sgroup">
+        <div class="srow" id="row-code">
+          <span class="sicon"><svg viewBox="0 0 24 24"><path d="M15.5 7.5a3.5 3.5 0 1 1-3.2 4.9L5 19.7V21H3v-2l7.3-7.3a3.5 3.5 0 0 1 5.2-4.2z"/></svg></span><span class="slabel2" data-i18n="row_code">كود الاسترجاع</span>
+          <span class="sval" id="val-code" data-i18n="val_show">وري</span><span class="schev">‹</span>
         </div>
       </div>
 
@@ -295,6 +303,31 @@
   <button id="sv-close" class="sv-close" data-i18n="close">سد</button>
 </div>
 
+<!-- ============ forgot password ============ -->
+<div id="forgot-sheet" class="overlay" hidden>
+  <div class="sheet">
+    <h3 data-i18n="forgot_title">نسيت كلمة السر</h3>
+    <p class="shint" data-i18n="forgot_hint">دخل رقمك، الكود اللي عطيناك من بعد ما سجلتي، وكلمة سر جديدة.</p>
+    <div class="field"><label for="fg-phone" data-i18n="phone_label">رقم التيليفون</label><input id="fg-phone" type="tel" inputmode="tel" placeholder="06XXXXXXXX"></div>
+    <div class="field"><label for="fg-code" data-i18n="code_label">كود الاسترجاع</label><input id="fg-code" type="text" autocapitalize="characters" placeholder="XXXXX-XXXXX"></div>
+    <div class="field"><label for="fg-pass" data-i18n="new_pass_label">كلمة السر الجديدة</label><input id="fg-pass" type="password" placeholder="••••••"></div>
+    <p id="fg-msg" class="hintline"></p>
+    <button id="fg-go" class="primary" data-i18n="forgot_btn">بدل كلمة السر</button>
+    <button id="fg-close" class="link" data-i18n="close">سد</button>
+  </div>
+</div>
+
+<!-- ============ recovery code ============ -->
+<div id="code-sheet" class="overlay" hidden>
+  <div class="sheet">
+    <h3 data-i18n="code_title">كود الاسترجاع</h3>
+    <p class="shint" data-i18n="code_hint">احفظ هاد الكود فبلاصة آمنة. بيه تقدر تبدل كلمة السر إلى نسيتيها. ما غاديش نعاودو ليك.</p>
+    <div id="code-val" class="codebox">—</div>
+    <button id="code-copy" class="primary" data-i18n="copy_code">نسخ الكود</button>
+    <button id="code-close" class="link" data-i18n="close">سد</button>
+  </div>
+</div>
+
 <!-- ============ call ============ -->
 <div id="call" class="overlay" hidden>
   <video id="remote-video" autoplay playsinline></video>
@@ -312,7 +345,7 @@
 
 <script src="vendor/supabase.js?v=45"></script>
 <script src="config.js?v=51"></script>
-<script src="i18n.js?v=63"></script>
-<script src="app.js?v=63"></script>
+<script src="i18n.js?v=64"></script>
+<script src="app.js?v=64"></script>
 </body>
 </html>
