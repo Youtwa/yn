@@ -1031,6 +1031,18 @@
     callChan.send({ type: 'broadcast', event: 'sig', payload: obj });
   }
 
+  function pushNotify(to, kind) {
+    try {
+      if (!CFG.url || !CFG.key || !to) return;
+      fetch(CFG.url + '/functions/v1/yn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CFG.key, 'apikey': CFG.key },
+        body: JSON.stringify({ recipient: to, kind: kind || 'call', title: (me && me.name) || 'Twajr',
+          text: kind === 'call' ? 'مكالمة داخلة' : 'رسالة جديدة' })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function newPC() {
     var p = new RTCPeerConnection(ICE);
     p.onicecandidate = function (e) { if (e.candidate) send({ t: 'cand', c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
@@ -1063,6 +1075,7 @@
     var offer = await pc.createOffer({ offerToReceiveAudio: true });
     await pc.setLocalDescription(offer);
     send({ t: 'offer', sdp: pc.localDescription });
+    pushNotify(peer.id, 'call');
     retryCount = 0;
     if (retryInt) clearInterval(retryInt);
     retryInt = setInterval(function () {
@@ -1357,13 +1370,48 @@
     }
   };
 
+  async function openFromLink() {
+    var cid = new URLSearchParams(location.search).get('chat');
+    if (!cid || !me) return;
+    var ct = contacts.filter(function (c) { return c.id === cid; })[0];
+    if (!ct) {
+      try {
+        var r = await sb.from('people').select('id,name,phone,about').eq('id', cid).maybeSingle();
+        if (r.data) ct = { id: r.data.id, name: r.data.name, phone: r.data.phone, about: r.data.about };
+      } catch (e) {}
+    }
+    if (ct) openChat(ct);
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.t === 'open') {
+        try {
+          var u = new URL(ev.data.url, location.href);
+          var cid = u.searchParams.get('chat');
+          if (cid) openFromLinkWith(cid);
+        } catch (e) {}
+      }
+    });
+  }
+  async function openFromLinkWith(cid) {
+    if (!me || !cid) return;
+    var ct = contacts.filter(function (c) { return c.id === cid; })[0];
+    if (!ct) {
+      try {
+        var r = await sb.from('people').select('id,name,phone,about').eq('id', cid).maybeSingle();
+        if (r.data) ct = { id: r.data.id, name: r.data.name, phone: r.data.phone, about: r.data.about };
+      } catch (e) {}
+    }
+    if (ct) openChat(ct);
+  }
+
   (async function boot() {
     applyName();
     if (!CFG.url || !CFG.key) { $('#auth-err').textContent = 'الإعدادات ناقصة'; return; }
     var inv = new URLSearchParams(location.search).get('invite');
     if (inv) { $('#su-code').value = inv; showAuth('signup'); }
     var s = await sb.auth.getSession();
-    if (s.data && s.data.session) await enter(s.data.session.user);
+    if (s.data && s.data.session) { await enter(s.data.session.user); openFromLink(); }
     else showAuth('login');
     if ('serviceWorker' in navigator) {
       var reloaded = false;
