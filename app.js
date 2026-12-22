@@ -1216,11 +1216,20 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   }
 
   function edge(body) {
-    return fetch(CFG.url + '/functions/v1/yn', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CFG.key, 'apikey': CFG.key },
-      body: JSON.stringify(body)
-    }).then(function (r) { return r.json(); }).catch(function () { return {}; });
+    var tok = CFG.key;
+    var getTok = Promise.resolve();
+    try {
+      getTok = sb.auth.getSession().then(function (r) {
+        if (r && r.data && r.data.session && r.data.session.access_token) tok = r.data.session.access_token;
+      }).catch(function () {});
+    } catch (e) {}
+    return getTok.then(function () {
+      return fetch(CFG.url + '/functions/v1/yn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok, 'apikey': CFG.key },
+        body: JSON.stringify(body)
+      }).then(function (r) { return r.json(); }).catch(function () { return {}; });
+    });
   }
 
   function pushNotify(to, kind) {
