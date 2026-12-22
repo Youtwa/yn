@@ -221,7 +221,8 @@ window.I18N = {
   "row_book": "دفتر الاتصال المرفوع",
   "book_rows": "{n} رقم",
   "book_none_uploaded": "ما مرفوع حتى شي حاجة",
-  "book_deleted": "تحيد دفتر الاتصال"
+  "book_deleted": "تحيد دفتر الاتصال",
+  "load_older": "حمّل الرسائل القديمة"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -444,7 +445,8 @@ window.I18N = {
   "row_book": "Carnet envoyé",
   "book_rows": "{n} numéros",
   "book_none_uploaded": "Rien n'est envoyé",
-  "book_deleted": "Carnet supprimé"
+  "book_deleted": "Carnet supprimé",
+  "load_older": "Charger les anciens messages"
  },
  "en": {
   "tag": "Chat and calls",
@@ -667,6 +669,7 @@ window.I18N = {
   "row_book": "Uploaded address book",
   "book_rows": "{n} numbers",
   "book_none_uploaded": "Nothing uploaded",
-  "book_deleted": "Address book deleted"
+  "book_deleted": "Address book deleted",
+  "load_older": "Load older messages"
  }
 };
