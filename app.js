@@ -349,10 +349,55 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
         (c.unread ? '<span class="badge">' + (c.unread > 99 ? '99+' : c.unread) + '</span>' : '') +
         '</div>';
       row.onclick = function () { openChat(c); };
+      var hold = null, moved = false;
+      var startHold = function () {
+        moved = false;
+        hold = setTimeout(function () { hold = null; askDeleteContact(c); }, 550);
+      };
+      var cancelHold = function () { if (hold) { clearTimeout(hold); hold = null; } };
+      row.addEventListener('touchstart', startHold, { passive: true });
+      row.addEventListener('touchmove', function () { moved = true; cancelHold(); }, { passive: true });
+      row.addEventListener('touchend', cancelHold);
+      row.addEventListener('touchcancel', cancelHold);
+      row.addEventListener('mousedown', startHold);
+      row.addEventListener('mouseup', cancelHold);
+      row.addEventListener('mouseleave', cancelHold);
+      row.addEventListener('contextmenu', function (ev) { ev.preventDefault(); askDeleteContact(c); });
       box.appendChild(row);
     });
     hydrateAvatars(box);
   }
+
+  // ---------------- delete a contact (his side only) ----------------
+  var pendingDelete = null;
+  function askDeleteContact(c) {
+    if (!c) return;
+    pendingDelete = c;
+    var nm = document.getElementById('del-name');
+    if (nm) nm.textContent = c.name || '';
+    var sh = document.getElementById('del-sheet');
+    if (sh) sh.hidden = false;
+  }
+  var delCancel = document.getElementById('del-cancel');
+  if (delCancel) delCancel.onclick = function () {
+    document.getElementById('del-sheet').hidden = true;
+    pendingDelete = null;
+  };
+  var delGo = document.getElementById('del-go');
+  if (delGo) delGo.onclick = async function () {
+    var c = pendingDelete;
+    if (!c) return;
+    document.getElementById('del-sheet').hidden = true;
+    pendingDelete = null;
+    var r = await sb.from('contacts').delete().eq('owner', me.id).eq('contact', c.id);
+    if (r.error) { toast(t('del_fail'), 2200); return; }
+    contacts = contacts.filter(function (x) { return x.id !== c.id; });
+    try { localStorage.removeItem('yn_th_' + c.id); } catch (e) {}
+    cacheSet('yn_contacts_cache', contacts);
+    if (peer && peer.id === c.id) { peer = null; $('#screen-chat').hidden = true; $('#screen-contacts').hidden = false; }
+    renderContacts();
+    toast(t('del_done'), 2000);
+  };
 
   // add contact
   $('#add-btn').onclick = function () {
@@ -1788,7 +1833,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 76;
+  var APP_V = 77;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
