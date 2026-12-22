@@ -468,7 +468,7 @@ html[data-theme="light"] .srow.snd .slabel2{color:#12261e}
 html[data-theme="light"] .srow.snd .pp{background:#e8efe9;border-color:#d6ddd5;color:#1d5c46}
 
 /* ---------- WhatsApp-style bubbles ---------- */
-#msgs{background-color:#0b141a;background-image:none;padding:12px 10px calc(12px + 64px);gap:2px}
+#msgs{background-color:#0b141a;padding:12px 10px calc(12px + 64px);gap:2px}
 .row{margin:0 4px}
 .bubble{
   max-width:80%;padding:7px 10px 19px;border-radius:12px;position:relative;
