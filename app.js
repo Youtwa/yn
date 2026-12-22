@@ -15,6 +15,8 @@
   } catch (e) { sb = null; }
 
   var LANG = 'ar';
+  var online = {};
+  var lastSeen = {};
   function t(k, vars) {
     var tbl = (window.I18N && window.I18N[LANG]) || (window.I18N && window.I18N.ar) || {};
     var s = tbl[k] != null ? tbl[k] : (((window.I18N && window.I18N.ar) || {})[k] || k);
@@ -276,7 +278,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     contacts = [];
     if (ids.length) {
       var p = await sb.from('people').select('id,name,phone,about').in('id', ids);
-      contacts = (p.data || []).map(function (x) { return { id: x.id, name: x.name, phone: x.phone, about: x.about, last: null }; });
+      contacts = (p.data || []).map(function (x) { var ab = parseAbout(x.about); return { id: x.id, name: x.name, phone: x.phone, about: x.about, last_seen: ab.last_seen || 0, last: null }; });
     }
     var m = await sb.from('messages').select('id,sender,recipient,kind,body,photo_path,created_at')
       .order('created_at', { ascending: false }).limit(200);
@@ -318,7 +320,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       } else {
         preview = t('no_msg_yet');
       }
-      row.innerHTML = avHTML(c.name, c.about) +
+      row.innerHTML = '<div class="avatar-wrap">' + avHTML(c.name, c.about) + (online[c.id] ? '<span class="online-dot"></span>' : '') + '</div>' +
         '<div class="cinfo"><div class="cname">' + esc(c.name) + '</div>' +
         '<div class="clast">' + esc(preview.slice(0, 70)) + '</div></div>' +
         '<div class="cmeta">' +
@@ -740,6 +742,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     $('#screen-contacts').hidden = true;
     $('#screen-chat').hidden = false;
     $('#chat-name').textContent = c.name;
+    updatePeerStatus();
     var hd = document.querySelector('#screen-chat header');
     var oldAv = hd.querySelector('.chat-av');
     if (oldAv) oldAv.remove();
@@ -1084,9 +1087,56 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       });
       if (!ok) throw new Error('join failed');
       signalReady = true; setDot(true);
+      try { callChan.track({ uid: me.id, at: Date.now() }); } catch (e) {}
+      callChan.on('presence', { event: 'sync' }, function () { refreshPresence(); });
       if (peer) send({ t: 'hello' });
     } finally { ensureBusy = false; }
   }
+  function refreshPresence() {
+    var wasOnline = online;
+    online = {};
+    try {
+      var st = (callChan && callChan.presenceState) ? callChan.presenceState() : {};
+      Object.keys(st).forEach(function (k) {
+        (st[k] || []).forEach(function (p) { if (p && p.uid) online[p.uid] = true; });
+      });
+    } catch (e) {}
+    renderContacts();
+    updatePeerStatus();
+  }
+  function fmtLastSeen(ts) {
+    if (!ts) return '';
+    var d = new Date(ts), n = new Date();
+    var same = d.toDateString() === n.toDateString();
+    var hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    if (same) return t('last_seen_today', { t: hh });
+    if (d.toDateString() === new Date(n.getTime() - 86400000).toDateString()) return t('last_seen_yesterday', { t: hh });
+    return t('last_seen', { t: d.toLocaleDateString(LANG === 'ar' ? 'ar' : LANG, { day: 'numeric', month: 'short' }) + ' ' + hh });
+  }
+  function updatePeerStatus() {
+    if (!peer) return;
+    var on = !!online[peer.id];
+    var el = document.getElementById('sig');
+    if (el) el.className = 'sig ' + (on ? 'on' : 'off');
+    var st = document.getElementById('peer-status');
+    if (!st) return;
+    var ct = contacts.filter(function (c) { return c.id === peer.id; })[0];
+    var ls = (ct && ct.last_seen) || lastSeen[peer.id];
+    st.textContent = on ? t('online') : (ls ? fmtLastSeen(ls) : '');
+  }
+  var lastSeenSent = 0;
+  function pingLastSeen() {
+    if (!me) return;
+    if (Date.now() - lastSeenSent < 60000) return;
+    lastSeenSent = Date.now();
+    saveAbout({ last_seen: Date.now() }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { pingLastSeen(); try { callChan && callChan.untrack(); } catch (e) {} }
+    else { try { callChan && callChan.track({ uid: me.id, at: Date.now() }); } catch (e) {} }
+  });
+  window.addEventListener('pagehide', pingLastSeen);
+
   async function ensureSignalRetry() {
     for (var i = 0; i < 3; i++) {
       try { await ensureSignal(true); return true; }
