@@ -42,6 +42,13 @@
     if (same(d, new Date(n.getTime() - 86400000))) return 'أمس';
     return d.toLocaleDateString('ar', { day: 'numeric', month: 'long' });
   }
+  function listTime(iso) {
+    var d = new Date(iso), n = new Date();
+    var same = function (x, y) { return x.toDateString() === y.toDateString(); };
+    if (same(d, n)) return hhmm(iso);
+    if (same(d, new Date(n.getTime() - 86400000))) return 'أمس';
+    return d.toLocaleDateString('ar', { day: 'numeric', month: 'numeric' });
+  }
   function fmtDur(s) { return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
   function rand(n) {
     var a = 'abcdefghijklmnopqrstuvwxyz0123456789', s = '';
@@ -115,7 +122,9 @@
     $('#screen-contacts').hidden = false;
     $('#screen-chat').hidden = true;
     $('#me-name').textContent = me.name;
+    showTab('chats');
     await loadContacts();
+    loadStories();
     subscribeMessages();
     ensureSignal();
   }
@@ -132,6 +141,12 @@
     var m = await sb.from('messages').select('id,sender,recipient,kind,body,photo_path,created_at')
       .order('created_at', { ascending: false }).limit(200);
     lastMsgCache = (m.data || []).slice().reverse();
+    var unread = {};
+    try {
+      var un = await sb.from('messages').select('sender').eq('recipient', me.id).is('read_at', null);
+      (un.data || []).forEach(function (x) { unread[x.sender] = (unread[x.sender] || 0) + 1; });
+    } catch (e) {}
+    contacts.forEach(function (ct) { ct.unread = unread[ct.id] || 0; });
     contacts.forEach(function (ct) {
       for (var i = lastMsgCache.length - 1; i >= 0; i--) {
         var x = lastMsgCache[i];
@@ -150,22 +165,26 @@
     var box = $('#contact-list');
     box.innerHTML = '';
     if (!contacts.length) {
-      box.innerHTML = '<div class="empty">مازال ما كاين حتى واحد.<br>زيد رقم وزيد الهضرة 👇</div>';
+      box.innerHTML = '<div class="empty">مازال ما كاين حتى واحد.<br>زيد رقم من فوق 👆</div>';
       return;
     }
     contacts.forEach(function (c) {
       var row = document.createElement('div');
       row.className = 'crow';
-      var initial = (c.name || '?').trim().charAt(0);
-      var preview = '';
+      var preview;
       if (c.last) {
         preview = c.last.kind === 'photo' ? '📷 صورة' : (c.last.kind === 'voice' ? '🎤 رسالة صوتية' : (c.last.body || ''));
         if (c.last.sender === me.id) preview = 'أنت: ' + preview;
+      } else {
+        preview = 'مازال ما كاين حتى رسالة';
       }
-      row.innerHTML = '<div class="avatar-s">' + esc(initial) + '</div>' +
+      row.innerHTML = '<div class="avatar-s">' + esc((c.name || '?').charAt(0)) + '</div>' +
         '<div class="cinfo"><div class="cname">' + esc(c.name) + '</div>' +
-        '<div class="clast">' + esc(preview.slice(0, 40)) + '</div></div>' +
-        (c.last ? '<div class="ctime">' + hhmm(c.last.created_at) + '</div>' : '');
+        '<div class="clast">' + esc(preview.slice(0, 70)) + '</div></div>' +
+        '<div class="cmeta">' +
+        (c.last ? '<span class="ctime">' + esc(listTime(c.last.created_at)) + '</span>' : '') +
+        (c.unread ? '<span class="badge">' + (c.unread > 99 ? '99+' : c.unread) + '</span>' : '') +
+        '</div>';
       row.onclick = function () { openChat(c); };
       box.appendChild(row);
     });
@@ -204,27 +223,220 @@
     } catch (e) { toast('ما قدرناش نشاركو'); }
   };
 
-  // ---------------- settings ----------------
-  $('#set-btn').onclick = function () {
-    $('#set-name').value = (me && me.name) || '';
-    $('#set-msg').textContent = '';
-    $('#set-sheet').hidden = false;
-  };
-  $('#set-close').onclick = function () { $('#set-sheet').hidden = true; };
+  // ---------------- tabs ----------------
+  var tab = 'chats';
+  function showTab(name) {
+    tab = name;
+    ['chats', 'status', 'calls', 'settings'].forEach(function (t) {
+      var el = document.getElementById('tab-' + t);
+      if (el) el.hidden = (t !== name);
+    });
+    var btns = document.querySelectorAll('.tabbar .tab');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === name);
+    if (name === 'status') renderStatusPage();
+    if (name === 'calls') renderCalls();
+    if (name === 'settings') fillSettings();
+  }
+  (function () {
+    var btns = document.querySelectorAll('.tabbar .tab');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].onclick = function () { showTab(this.getAttribute('data-tab')); };
+    }
+  })();
 
-  $('#set-save').onclick = async function () {
-    var n = $('#set-name').value.trim();
-    if (n.length < 2) { $('#set-msg').textContent = 'كتب سميتك'; return; }
-    $('#set-msg').textContent = 'كنسجل…';
+  // ---------------- stories ----------------
+  var stories = [];
+  function agoShort(iso) {
+    var s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (s < 60) return 'دابا';
+    if (s < 3600) return 'قبل ' + Math.floor(s / 60) + ' د';
+    if (s < 86400) return 'قبل ' + Math.floor(s / 3600) + ' س';
+    return 'قبل ' + Math.floor(s / 86400) + ' ي';
+  }
+  async function loadStories() {
+    try {
+      var r = await sb.from('stories')
+        .select('id,owner,path,kind,caption,created_at,expires_at')
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: true });
+      stories = (r.data || []);
+    } catch (e) { stories = []; }
+    renderStoryBar();
+    if (tab === 'status') renderStatusPage();
+  }
+  function storyTile(initial, label, has, onClick, plus, dim) {
+    var t = document.createElement('div');
+    t.className = 'story-item';
+    t.innerHTML = '<div class="scircle' + (has ? ' has' : '') + '"><span>' + esc(initial) + '</span>' +
+      (plus ? '<b class="plus">+</b>' : '') + '</div>' +
+      '<div class="slabel' + (dim ? ' dim' : '') + '">' + esc(label) + '</div>';
+    t.onclick = onClick;
+    return t;
+  }
+  function myStories() { return stories.filter(function (s) { return s.owner === me.id; }); }
+  function storiesOf(id) { return stories.filter(function (s) { return s.owner === id; }); }
+
+  function renderStoryBar() {
+    var bar = document.getElementById('story-bar');
+    if (!bar || !me) return;
+    bar.innerHTML = '';
+    var mine = myStories();
+    var initial = (me.name || 'أ').trim().charAt(0);
+    bar.appendChild(storyTile(initial, 'ستاتي', mine.length > 0, function (e) {
+      if (mine.length) openStory(me.id, mine);
+      else document.getElementById('story-file').click();
+    }, true));
+    contacts.forEach(function (c) {
+      var list = storiesOf(c.id);
+      if (!list.length) return;
+      bar.appendChild(storyTile((c.name || '?').charAt(0), c.name, true, function () { openStory(c.id, list); }, false));
+    });
+  }
+
+  function renderStatusPage() {
+    var box = document.getElementById('status-list');
+    if (!box || !me) return;
+    box.innerHTML = '';
+    var mine = myStories();
+    var row = document.createElement('div');
+    row.className = 'crow';
+    row.innerHTML = '<div class="avatar-s">' + esc((me.name || 'أ').charAt(0)) + '</div>' +
+      '<div class="cinfo"><div class="cname">حالتي</div><div class="clast">' +
+      (mine.length ? 'قبل ' + esc(agoShort(mine[mine.length - 1].created_at)) + ' · كاينة 24 سوايع' : 'زيد حالة، كتبان 24 سوايع') +
+      '</div></div><div class="cmeta"><span class="badge">+</span></div>';
+    row.onclick = function () {
+      if (mine.length) openStory(me.id, mine);
+      else document.getElementById('story-file').click();
+    };
+    box.appendChild(row);
+    var any = false;
+    contacts.forEach(function (c) {
+      var list = storiesOf(c.id);
+      if (!list.length) return;
+      any = true;
+      var r2 = document.createElement('div');
+      r2.className = 'crow';
+      r2.innerHTML = '<div class="avatar-s" style="box-shadow:0 0 0 2px #17b978">' + esc((c.name || '?').charAt(0)) + '</div>' +
+        '<div class="cinfo"><div class="cname">' + esc(c.name) + '</div><div class="clast">' +
+        esc(agoShort(list[list.length - 1].created_at)) + '</div></div>';
+      r2.onclick = function () { openStory(c.id, list); };
+      box.appendChild(r2);
+    });
+    if (!any) {
+      var hint = document.createElement('div');
+      hint.className = 'empty';
+      hint.textContent = 'مازال ما كاين حتى حالة من صحابك.';
+      box.appendChild(hint);
+    }
+  }
+
+  var storyIdx = 0, storyList = [], storyOwner = null;
+  function openStory(ownerId, list) {
+    storyOwner = ownerId; storyList = list.slice(); storyIdx = 0;
+    paintStory();
+    document.getElementById('story-view').hidden = false;
+  }
+  function paintStory() {
+    var s = storyList[storyIdx];
+    if (!s) { document.getElementById('story-view').hidden = true; return; }
+    var who = s.owner === me.id ? 'أنت' : ((contacts.filter(function (c) { return c.id === s.owner; })[0] || {}).name || 'واحد');
+    document.getElementById('sv-name').textContent = who;
+    document.getElementById('sv-time').textContent = agoShort(s.created_at);
+    document.getElementById('sv-cap').textContent = s.caption || '';
+    var img = document.getElementById('sv-img');
+    img.src = '';
+    loadMedia(s.path, img);
+  }
+  document.getElementById('sv-img').onclick = function () {
+    if (storyIdx < storyList.length - 1) { storyIdx++; paintStory(); }
+    else document.getElementById('story-view').hidden = true;
+  };
+  document.getElementById('sv-close').onclick = function () { document.getElementById('story-view').hidden = true; };
+
+  document.getElementById('story-file').onchange = async function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    toast('كنصيفط الحالة…', 8000);
+    try {
+      var blob = await compress(f);
+      var path = me.id + '/story-' + Date.now() + '.jpg';
+      var up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+      if (up.error) { toast('الحالة ما تصيفطاتش'); return; }
+      var r = await sb.from('stories').insert({ owner: me.id, kind: 'photo', path: path });
+      if (r.error) { toast('الحالة ما تصيفطاتش'); return; }
+      await loadStories();
+      toast('الحالة تنشرات', 1400);
+    } catch (err) { toast('الحالة ما تصيفطاتش'); }
+  };
+
+  // ---------------- call log ----------------
+  function callLog() {
+    try { return JSON.parse(localStorage.getItem('yn_calls') || '[]'); } catch (e) { return []; }
+  }
+  function logCall(entry) {
+    try {
+      var l = callLog();
+      l.unshift(entry);
+      localStorage.setItem('yn_calls', JSON.stringify(l.slice(0, 80)));
+    } catch (e) {}
+  }
+  function renderCalls() {
+    var box = document.getElementById('call-list');
+    if (!box || !me) return;
+    box.innerHTML = '';
+    var log = callLog();
+    if (!log.length) {
+      box.innerHTML = '<div class="empty">مازال ما كاين حتى مكالمة.<br>دخل على واحد من الرسائل واضغط على 📞</div>';
+      return;
+    }
+    log.forEach(function (c) {
+      var row = document.createElement('div');
+      row.className = 'crow';
+      var arrow = c.dir === 'out' ? '↗' : '↙';
+      var dur = c.dur ? fmtDur(c.dur) : (c.state === 'active' ? '' : 'ما توصلاتش');
+      row.innerHTML = '<div class="avatar-s">' + esc((c.name || '?').charAt(0)) + '</div>' +
+        '<div class="cinfo"><div class="cname">' + esc(c.name || 'واحد') + '</div>' +
+        '<div class="clast">' + arrow + ' ' + esc(dayLabel(new Date(c.at).toISOString())) + ' · ' + esc(hhmm(new Date(c.at).toISOString())) +
+        (dur ? ' · ' + esc(dur) : '') + '</div></div>' +
+        '<div class="cmeta"><button class="call" style="width:40px;height:40px" aria-label="عاود">📞</button></div>';
+      row.onclick = function () {
+        var ct = contacts.filter(function (x) { return x.id === c.id; })[0];
+        if (ct) { openChat(ct); }
+      };
+      box.appendChild(row);
+    });
+  }
+
+  // ---------------- settings tab ----------------
+  function fillSettings() {
+    if (!me) return;
+    document.getElementById('set-name').value = me.name || '';
+    document.getElementById('set-msg').textContent = '';
+    document.getElementById('set-phone').textContent = me.phone ? ('+' + digits(me.phone)) : '—';
+    document.getElementById('set-invite').textContent = me.invite || '—';
+  }
+  document.getElementById('set-save').onclick = async function () {
+    var n = document.getElementById('set-name').value.trim();
+    if (n.length < 2) { document.getElementById('set-msg').textContent = 'كتب سميتك'; return; }
+    document.getElementById('set-msg').textContent = 'كنسجل…';
     var r = await sb.from('people').update({ name: n }).eq('id', me.id);
-    if (r.error) { $('#set-msg').textContent = 'ما تسجلتش. عاود.'; return; }
+    if (r.error) { document.getElementById('set-msg').textContent = 'ما تسجلتش. عاود.'; return; }
     me.name = n;
-    $('#me-name').textContent = n;
-    $('#set-msg').textContent = 'تسجلت ✓';
-    setTimeout(function () { $('#set-sheet').hidden = true; }, 800);
+    document.getElementById('me-name').textContent = n;
+    document.getElementById('set-msg').textContent = 'تسجلت ✓';
+    renderStoryBar(); renderStatusPage(); renderContacts();
+    setTimeout(function () { var m = document.getElementById('set-msg'); if (m) m.textContent = ''; }, 1800);
   };
-
-  $('#logout').onclick = async function () {
+  document.getElementById('invite-btn').onclick = async function () {
+    var link = location.origin + location.pathname + '?invite=' + (me.invite || '');
+    var text = 'حل هاد الرابط وسجل فـ Twajr، وكتب هاد الكود: ' + me.invite + '\n' + link;
+    try {
+      if (navigator.share) await navigator.share({ text: text });
+      else { await navigator.clipboard.writeText(text); toast('تنسخ. صيفطو ليه'); }
+    } catch (e) { toast('ما قدرناش نشاركو'); }
+  };
+  document.getElementById('logout').onclick = async function () {
     try { await sb.auth.signOut(); } catch (e) {}
     try { localStorage.clear(); } catch (e) {}
     location.replace(location.pathname + '?out=' + Date.now());
@@ -246,6 +458,8 @@
     $('#screen-contacts').hidden = false;
     peer = null;
     loadContacts();
+    loadStories();
+    if (tab === 'calls') renderCalls();
   };
 
   function pairKey() {
@@ -518,7 +732,7 @@
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
-  var remoteSet = false, isCaller = false, callState = 'idle';
+  var remoteSet = false, isCaller = false, callState = 'idle', callStartTs = 0;
   var callStart = 0, timerInt = null, ringCtx = null, ringInt = null, retryInt = null, retryCount = 0;
   var wakeLock = null;
 
@@ -593,7 +807,7 @@
     if (callState !== 'idle' || !peer) return;
     var joined = await ensureSignalRetry();
     if (!joined) { toast('ما قدرتش نتصل بالسيرفر'); return; }
-    isCaller = true; callState = 'calling';
+    isCaller = true; callState = 'calling'; callStartTs = Date.now();
     showCallUI('outgoing');
     try { localStream = await getMic(); }
     catch (e) { endCall(true); toast('خاصنا إذن الميكرو'); return; }
@@ -637,6 +851,12 @@
   function rejectCall() { send({ t: 'busy' }); stopRing(); endCall(true); }
 
   function endCall(silent) {
+    if (peer && callState !== 'idle') {
+      logCall({ id: peer.id, name: peer.name, dir: isCaller ? 'out' : 'in',
+        at: Date.now(), dur: callStartTs ? Math.round((Date.now() - callStartTs) / 1000) : 0,
+        state: callState });
+    }
+    callStartTs = 0;
     callState = 'idle';
     stopRing();
     if (timerInt) { clearInterval(timerInt); timerInt = null; }
@@ -728,6 +948,7 @@
   function setStatus(t) { $('#call-status').textContent = t; }
   function startActive() {
     callState = 'active';
+    if (!callStartTs) callStartTs = Date.now();
     callStart = Date.now();
     showCallUI('active');
     tick();
