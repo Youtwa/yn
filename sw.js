@@ -1,4 +1,4 @@
-var CACHE = 'yn-v56';
+var CACHE = 'yn-v57';
 var CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 var VENDOR = './vendor/supabase.js';
 var SHELL = [
