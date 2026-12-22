@@ -195,7 +195,7 @@
       b.appendChild(img);
       loadPhoto(m.photo_path, img);
     }
-    if (m.body) {
+    if (m.body && m.kind !== 'voice') {
       var span = document.createElement('span');
       span.textContent = m.body;
       b.appendChild(span);
