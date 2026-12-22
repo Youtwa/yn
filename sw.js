@@ -1,8 +1,9 @@
-var CACHE = 'yn-v44';
+var CACHE = 'yn-v45';
 var CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+var VENDOR = './vendor/supabase.js';
 var SHELL = [
   './', './index.html', './style.css', './app.js', './config.js', './manifest.json',
-  './icons/icon-192.png', './icons/icon-512.png', './audio/ring.mp3', './audio/tone.mp3'
+  './icons/icon-192.png', './icons/icon-512.png', './vendor/supabase.js'
 ];
 
 self.addEventListener('install', function (e) {
