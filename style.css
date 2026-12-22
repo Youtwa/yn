@@ -338,3 +338,14 @@ input,button{font-family:inherit}
 .sicon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
 .srow.red .sicon svg{stroke:#ef5b46}
 #tab-settings .sval{padding-inline-start:10px}
+
+/* ---------- voice waveform ---------- */
+.voice{display:inline-flex;align-items:center;gap:9px;vertical-align:middle;direction:ltr}
+.vwave{position:relative;display:block;width:104px;height:26px;flex:0 0 104px}
+.vbase,.vfill{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;gap:2px;width:104px}
+.vfill{overflow:hidden;width:0;transition:width .1s linear}
+.vfillin{display:flex;align-items:center;gap:2px;width:104px;flex:0 0 104px}
+.vbase i{display:block;flex:1 1 auto;width:2px;min-height:2px;border-radius:1px;background:#4a6a5e}
+.vfillin i{display:block;flex:1 1 auto;width:2px;min-height:2px;border-radius:1px;background:#2ee08a}
+.row.you .vbase i{background:#46655a}
+.row.you .vfillin i{background:#37c98f}
