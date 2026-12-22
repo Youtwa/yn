@@ -283,6 +283,8 @@
     });
     var btns = document.querySelectorAll('.tabbar .tab');
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === name);
+    var hd = document.querySelector('#screen-contacts header');
+    if (hd) hd.classList.toggle('settings-head', name === 'settings');
     var ab = document.getElementById('add-btn');
     if (ab) ab.style.visibility = (name === 'chats') ? 'visible' : 'hidden';
     if (name === 'status') renderStatusPage();
