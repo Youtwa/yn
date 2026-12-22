@@ -432,15 +432,27 @@
     var av = avOf(me.about);
     el.innerHTML = av ? '<img data-av="' + esc(av) + '" alt="">' : esc((me.name || '?').trim().charAt(0));
     hydrateAvatars(el);
+    var nm = document.getElementById('pav-name');
+    if (nm) nm.textContent = me.name || '';
   }
   function fillSettings() {
     if (!me) return;
     paintProfile();
+    var setT = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
+    setT('val-name', me.name || '—');
+    setT('val-phone', me.phone ? ('+' + digits(me.phone)) : '—');
+    setT('val-invite', me.invite || '—');
+    var t = document.getElementById('tgl-notif');
+    if (t) t.classList.toggle('on', localStorage.getItem('yn_notif') !== '0');
+  }
+  document.getElementById('pav-wrap').onclick = function () { document.getElementById('avatar-file').click(); };
+  document.getElementById('row-photo').onclick = function () { document.getElementById('avatar-file').click(); };
+  document.getElementById('row-name').onclick = function () {
     document.getElementById('set-name').value = me.name || '';
     document.getElementById('set-msg').textContent = '';
-    document.getElementById('set-phone').textContent = me.phone ? ('+' + digits(me.phone)) : '—';
-    document.getElementById('set-invite').textContent = me.invite || '—';
-  }
+    document.getElementById('name-sheet').hidden = false;
+  };
+  document.getElementById('name-close').onclick = function () { document.getElementById('name-sheet').hidden = true; };
   document.getElementById('set-save').onclick = async function () {
     var n = document.getElementById('set-name').value.trim();
     if (n.length < 2) { document.getElementById('set-msg').textContent = 'كتب سميتك'; return; }
@@ -450,10 +462,32 @@
     me.name = n;
     document.getElementById('me-name').textContent = n;
     document.getElementById('set-msg').textContent = 'تسجلت ✓';
-    renderStoryBar(); renderStatusPage(); renderContacts();
-    setTimeout(function () { var m = document.getElementById('set-msg'); if (m) m.textContent = ''; }, 1800);
+    fillSettings(); renderStoryBar(); renderStatusPage(); renderContacts();
+    setTimeout(function () { document.getElementById('name-sheet').hidden = true; }, 700);
   };
-  document.getElementById('pav-wrap').onclick = function () { document.getElementById('avatar-file').click(); };
+  document.getElementById('row-notif').onclick = function () {
+    var on = localStorage.getItem('yn_notif') !== '0';
+    localStorage.setItem('yn_notif', on ? '0' : '1');
+    document.getElementById('tgl-notif').classList.toggle('on', !on);
+  };
+  document.getElementById('row-theme').onclick = function () { toast('الوضع الداكن فقط دابا', 1600); };
+  document.getElementById('row-privacy').onclick = function () { document.getElementById('privacy-sheet').hidden = false; };
+  document.getElementById('privacy-close').onclick = function () { document.getElementById('privacy-sheet').hidden = true; };
+  document.getElementById('row-help').onclick = function () { document.getElementById('help-sheet').hidden = false; };
+  document.getElementById('help-close').onclick = function () { document.getElementById('help-sheet').hidden = true; };
+  document.getElementById('row-invite').onclick = async function () {
+    var link = location.origin + location.pathname + '?invite=' + (me.invite || '');
+    var text = 'حل هاد الرابط وسجل فـ Twajr، وكتب هاد الكود: ' + me.invite + '\n' + link;
+    try {
+      if (navigator.share) await navigator.share({ text: text });
+      else { await navigator.clipboard.writeText(text); toast('تنسخ. صيفطو ليه'); }
+    } catch (e) { toast('ما قدرناش نشاركو'); }
+  };
+  document.getElementById('row-logout').onclick = async function () {
+    try { await sb.auth.signOut(); } catch (e) {}
+    try { localStorage.clear(); } catch (e) {}
+    location.replace(location.pathname + '?out=' + Date.now());
+  };
   document.getElementById('avatar-file').onchange = async function (e) {
     var f = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -471,20 +505,6 @@
       paintProfile(); renderStoryBar(); renderStatusPage(); renderContacts();
       toast('الصورة تبدلت', 1400);
     } catch (err) { toast('الصورة ما تصيفطاتش'); }
-  };
-
-  document.getElementById('invite-btn').onclick = async function () {
-    var link = location.origin + location.pathname + '?invite=' + (me.invite || '');
-    var text = 'حل هاد الرابط وسجل فـ Twajr، وكتب هاد الكود: ' + me.invite + '\n' + link;
-    try {
-      if (navigator.share) await navigator.share({ text: text });
-      else { await navigator.clipboard.writeText(text); toast('تنسخ. صيفطو ليه'); }
-    } catch (e) { toast('ما قدرناش نشاركو'); }
-  };
-  document.getElementById('logout').onclick = async function () {
-    try { await sb.auth.signOut(); } catch (e) {}
-    try { localStorage.clear(); } catch (e) {}
-    location.replace(location.pathname + '?out=' + Date.now());
   };
 
   // ---------------- chat ----------------
