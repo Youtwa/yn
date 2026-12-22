@@ -1,5 +1,6 @@
 // generated at deploy time
 window.YN_CONFIG = {
+  appName: "Twajr",
   url: "https://mwxzyhslvtvqmwrpuwfg.supabase.co",
   key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13eHp5aHNsdnR2cW13cnB1d2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NDc0MDksImV4cCI6MjExMzUyMzQwOX0.F5v3QoOoS05_RXGOAEHSpmwbM1XhWue3Z3ug4FOyy7c",
   people: [
