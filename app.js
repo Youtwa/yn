@@ -204,6 +204,32 @@
     } catch (e) { toast('ما قدرناش نشاركو'); }
   };
 
+  // ---------------- settings ----------------
+  $('#set-btn').onclick = function () {
+    $('#set-name').value = (me && me.name) || '';
+    $('#set-msg').textContent = '';
+    $('#set-sheet').hidden = false;
+  };
+  $('#set-close').onclick = function () { $('#set-sheet').hidden = true; };
+
+  $('#set-save').onclick = async function () {
+    var n = $('#set-name').value.trim();
+    if (n.length < 2) { $('#set-msg').textContent = 'كتب سميتك'; return; }
+    $('#set-msg').textContent = 'كنسجل…';
+    var r = await sb.from('people').update({ name: n }).eq('id', me.id);
+    if (r.error) { $('#set-msg').textContent = 'ما تسجلتش. عاود.'; return; }
+    me.name = n;
+    $('#me-name').textContent = n;
+    $('#set-msg').textContent = 'تسجلت ✓';
+    setTimeout(function () { $('#set-sheet').hidden = true; }, 800);
+  };
+
+  $('#logout').onclick = async function () {
+    try { await sb.auth.signOut(); } catch (e) {}
+    try { localStorage.clear(); } catch (e) {}
+    location.replace(location.pathname + '?out=' + Date.now());
+  };
+
   // ---------------- chat ----------------
   async function openChat(c) {
     peer = { id: c.id, name: c.name };
