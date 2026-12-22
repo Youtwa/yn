@@ -668,10 +668,25 @@
   }
 
   var outBtn = document.getElementById('out-btn');
-  if (outBtn) outBtn.onclick = async function () {
-    if (!confirm('بغيتي تخرج من الحساب؟')) return;
-    try { await sb.auth.signOut(); } catch (e) {}
-    location.reload();
+  if (outBtn) outBtn.onclick = function () {
+    var ov = document.getElementById('out-confirm');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'out-confirm';
+      ov.className = 'overlay';
+      ov.innerHTML = '<div class="sheet"><h3>خروج</h3><p class="switch">بغيتي تخرج من الحساب؟</p>' +
+        '<button class="primary" id="out-yes">خروج</button>' +
+        '<button class="link" id="out-no">إلغاء</button></div>';
+      document.body.appendChild(ov);
+      ov.querySelector('#out-no').onclick = function () { ov.hidden = true; };
+      ov.querySelector('#out-yes').onclick = async function () {
+        ov.querySelector('#out-yes').textContent = '…';
+        try { await sb.auth.signOut(); } catch (e) {}
+        try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+        location.reload();
+      };
+    }
+    ov.hidden = false;
   };
 
   $('#call-btn').onclick = startCall;
