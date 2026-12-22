@@ -50,6 +50,19 @@
     return d.toLocaleDateString('ar', { day: 'numeric', month: 'numeric' });
   }
   function fmtDur(s) { return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
+  function avOf(path) { return path && path.indexOf('av:') === 0 ? path.slice(3) : null; }
+  function avHTML(name, path, cls) {
+    var initial = esc((name || '?').trim().charAt(0));
+    var av = avOf(path);
+    return '<div class="' + (cls || 'avatar-s') + '">' + (av ? '<img data-av="' + esc(av) + '" alt="">' : initial) + '</div>';
+  }
+  function hydrateAvatars(root) {
+    var els = (root || document).querySelectorAll('img[data-av]');
+    for (var i = 0; i < els.length; i++) {
+      var pth = els[i].getAttribute('data-av');
+      if (pth) loadMedia(pth, els[i]);
+    }
+  }
   function rand(n) {
     var a = 'abcdefghijklmnopqrstuvwxyz0123456789', s = '';
     for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)];
@@ -110,8 +123,8 @@
   }
 
   async function enter(user) {
-    var p = await sb.from('people').select('id,name,phone,invite_code').eq('id', user.id).single();
-    if (p.data) me = { id: user.id, name: p.data.name, phone: p.data.phone, invite: p.data.invite_code };
+    var p = await sb.from('people').select('id,name,phone,invite_code,about').eq('id', user.id).single();
+    if (p.data) me = { id: user.id, name: p.data.name, phone: p.data.phone, invite: p.data.invite_code, about: p.data.about };
     else me = { id: user.id, name: 'أنا', phone: '', invite: '' };
     if (!me.invite) {
       var code = rand(8);
@@ -135,8 +148,8 @@
     var ids = (c.data || []).map(function (x) { return x.contact; });
     contacts = [];
     if (ids.length) {
-      var p = await sb.from('people').select('id,name,phone').in('id', ids);
-      contacts = (p.data || []).map(function (x) { return { id: x.id, name: x.name, phone: x.phone, last: null }; });
+      var p = await sb.from('people').select('id,name,phone,about').in('id', ids);
+      contacts = (p.data || []).map(function (x) { return { id: x.id, name: x.name, phone: x.phone, about: x.about, last: null }; });
     }
     var m = await sb.from('messages').select('id,sender,recipient,kind,body,photo_path,created_at')
       .order('created_at', { ascending: false }).limit(200);
@@ -178,7 +191,7 @@
       } else {
         preview = 'مازال ما كاين حتى رسالة';
       }
-      row.innerHTML = '<div class="avatar-s">' + esc((c.name || '?').charAt(0)) + '</div>' +
+      row.innerHTML = avHTML(c.name, c.about) +
         '<div class="cinfo"><div class="cname">' + esc(c.name) + '</div>' +
         '<div class="clast">' + esc(preview.slice(0, 70)) + '</div></div>' +
         '<div class="cmeta">' +
@@ -188,6 +201,7 @@
       row.onclick = function () { openChat(c); };
       box.appendChild(row);
     });
+    hydrateAvatars(box);
   }
 
   // add contact
@@ -264,13 +278,16 @@
     renderStoryBar();
     if (tab === 'status') renderStatusPage();
   }
-  function storyTile(initial, label, has, onClick, plus, dim) {
+  function storyTile(name, avPath, label, has, onClick, plus, dim) {
     var t = document.createElement('div');
     t.className = 'story-item';
-    t.innerHTML = '<div class="scircle' + (has ? ' has' : '') + '"><span>' + esc(initial) + '</span>' +
+    var av = avOf(avPath);
+    t.innerHTML = '<div class="scircle' + (has ? ' has' : '') + '">' +
+      (av ? '<img data-av="' + esc(av) + '" alt="">' : '<span>' + esc((name || '?').trim().charAt(0)) + '</span>') +
       (plus ? '<b class="plus">+</b>' : '') + '</div>' +
       '<div class="slabel' + (dim ? ' dim' : '') + '">' + esc(label) + '</div>';
     t.onclick = onClick;
+    hydrateAvatars(t);
     return t;
   }
   function myStories() { return stories.filter(function (s) { return s.owner === me.id; }); }
@@ -281,15 +298,14 @@
     if (!bar || !me) return;
     bar.innerHTML = '';
     var mine = myStories();
-    var initial = (me.name || 'أ').trim().charAt(0);
-    bar.appendChild(storyTile(initial, 'ستاتي', mine.length > 0, function (e) {
+    bar.appendChild(storyTile(me.name, me.about, 'ستاتي', mine.length > 0, function (e) {
       if (mine.length) openStory(me.id, mine);
       else document.getElementById('story-file').click();
     }, true));
     contacts.forEach(function (c) {
       var list = storiesOf(c.id);
       if (!list.length) return;
-      bar.appendChild(storyTile((c.name || '?').charAt(0), c.name, true, function () { openStory(c.id, list); }, false));
+      bar.appendChild(storyTile(c.name, c.about, c.name, true, function () { openStory(c.id, list); }, false));
     });
   }
 
@@ -300,7 +316,7 @@
     var mine = myStories();
     var row = document.createElement('div');
     row.className = 'crow';
-    row.innerHTML = '<div class="avatar-s">' + esc((me.name || 'أ').charAt(0)) + '</div>' +
+    row.innerHTML = avHTML(me.name, me.about) +
       '<div class="cinfo"><div class="cname">حالتي</div><div class="clast">' +
       (mine.length ? 'قبل ' + esc(agoShort(mine[mine.length - 1].created_at)) + ' · كاينة 24 سوايع' : 'زيد حالة، كتبان 24 سوايع') +
       '</div></div><div class="cmeta"><span class="badge">+</span></div>';
@@ -316,12 +332,13 @@
       any = true;
       var r2 = document.createElement('div');
       r2.className = 'crow';
-      r2.innerHTML = '<div class="avatar-s" style="box-shadow:0 0 0 2px #17b978">' + esc((c.name || '?').charAt(0)) + '</div>' +
+      r2.innerHTML = avHTML(c.name, c.about).replace('class="avatar-s"', 'class="avatar-s" style="box-shadow:0 0 0 2px #17b978"') +
         '<div class="cinfo"><div class="cname">' + esc(c.name) + '</div><div class="clast">' +
         esc(agoShort(list[list.length - 1].created_at)) + '</div></div>';
       r2.onclick = function () { openStory(c.id, list); };
       box.appendChild(r2);
     });
+    hydrateAvatars(box);
     if (!any) {
       var hint = document.createElement('div');
       hint.className = 'empty';
@@ -409,8 +426,16 @@
   }
 
   // ---------------- settings tab ----------------
+  function paintProfile() {
+    var el = document.getElementById('pav');
+    if (!el || !me) return;
+    var av = avOf(me.about);
+    el.innerHTML = av ? '<img data-av="' + esc(av) + '" alt="">' : esc((me.name || '?').trim().charAt(0));
+    hydrateAvatars(el);
+  }
   function fillSettings() {
     if (!me) return;
+    paintProfile();
     document.getElementById('set-name').value = me.name || '';
     document.getElementById('set-msg').textContent = '';
     document.getElementById('set-phone').textContent = me.phone ? ('+' + digits(me.phone)) : '—';
@@ -428,6 +453,26 @@
     renderStoryBar(); renderStatusPage(); renderContacts();
     setTimeout(function () { var m = document.getElementById('set-msg'); if (m) m.textContent = ''; }, 1800);
   };
+  document.getElementById('pav-wrap').onclick = function () { document.getElementById('avatar-file').click(); };
+  document.getElementById('avatar-file').onchange = async function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f || !me) return;
+    toast('كنصيفط الصورة…', 8000);
+    try {
+      var blob = await compress(f, 720);
+      var path = me.id + '/avatar-' + Date.now() + '.jpg';
+      var up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+      if (up.error) { toast('الصورة ما تصيفطاتش'); return; }
+      var val = 'av:' + path;
+      var r = await sb.from('people').update({ about: val }).eq('id', me.id);
+      if (r.error) { toast('الصورة ما تسجلتش'); return; }
+      me.about = val;
+      paintProfile(); renderStoryBar(); renderStatusPage(); renderContacts();
+      toast('الصورة تبدلت', 1400);
+    } catch (err) { toast('الصورة ما تصيفطاتش'); }
+  };
+
   document.getElementById('invite-btn').onclick = async function () {
     var link = location.origin + location.pathname + '?invite=' + (me.invite || '');
     var text = 'حل هاد الرابط وسجل فـ Twajr، وكتب هاد الكود: ' + me.invite + '\n' + link;
@@ -448,6 +493,18 @@
     $('#screen-contacts').hidden = true;
     $('#screen-chat').hidden = false;
     $('#chat-name').textContent = c.name;
+    var hd = document.querySelector('#screen-chat header');
+    var oldAv = hd.querySelector('.chat-av');
+    if (oldAv) oldAv.remove();
+    if (c.about && avOf(c.about)) {
+      var avDiv = document.createElement('div');
+      avDiv.className = 'avatar-s chat-av';
+      avDiv.style.width = '34px'; avDiv.style.height = '34px'; avDiv.style.flexBasis = '34px';
+      avDiv.style.fontSize = '14px';
+      avDiv.innerHTML = '<img data-av="' + esc(avOf(c.about)) + '" alt="">';
+      hd.insertBefore(avDiv, hd.firstChild);
+      hydrateAvatars(avDiv);
+    }
     seen = {};
     await loadMessages();
     markRead();
@@ -662,8 +719,8 @@
     } catch (err) { toast('الصورة ما تصيفطاتش'); }
   };
 
-  async function compress(file) {
-    var max = 1600, bmp;
+  async function compress(file, maxPx) {
+    var max = maxPx || 1600, bmp;
     try { bmp = await createImageBitmap(file); } catch (e) { return file; }
     var w = bmp.width, h = bmp.height;
     var s = Math.min(1, max / Math.max(w, h));
