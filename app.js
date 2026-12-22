@@ -503,6 +503,49 @@
     fillSettings(); renderStoryBar(); renderStatusPage(); renderContacts();
     setTimeout(function () { document.getElementById('name-sheet').hidden = true; }, 700);
   };
+  function askNotify() {
+    if (!('Notification' in window)) { toast('الجهاز ما كيدعمش الإشعارات', 2200); return; }
+    if (Notification.permission === 'granted') { sendTestNote(); return; }
+    if (Notification.permission === 'denied') { toast('الإشعارات ممنوعة. حلهم من إعدادات الكروم', 3200); return; }
+    Notification.requestPermission().then(function (p) {
+      if (p === 'granted') sendTestNote();
+      else toast('ما عطيتيش الإذن', 2400);
+    });
+  }
+  function sendTestNote() {
+    try {
+      var n = new Notification('Twajr', { body: 'هاد إشعار تجريبي. إلا وصل، الإشعارات خدامة.', icon: 'icons/icon-192.png', tag: 'twajr-test' });
+      n.onclick = function () { window.focus(); n.close(); };
+      playTone();
+      toast('تصيفط الإشعار التجريبي', 2000);
+    } catch (e) { toast('ما قدرناش نصيفطو', 2200); }
+  }
+  var tn = document.getElementById('row-testnotif');
+  if (tn) tn.onclick = askNotify;
+  if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(function (reg) {
+      if (!reg.pushManager) return;
+      reg.pushManager.getSubscription().then(function (sub) {
+        if (!sub && CFG.vapidPublic) subscribePush(reg);
+      }).catch(function () {});
+    }).catch(function () {});
+  }
+  async function subscribePush(reg) {
+    try {
+      var sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlB64ToUint8(CFG.vapidPublic)
+      });
+      await sb.from('push_subs').upsert({ user_id: me.id, sub: sub.toJSON() });
+    } catch (e) {}
+  }
+  function urlB64ToUint8(base64String) {
+    var padding = '='.repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(base64), arr = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return arr;
+  }
   document.getElementById('row-notif').onclick = function () {
     var on = localStorage.getItem('yn_notif') !== '0';
     localStorage.setItem('yn_notif', on ? '0' : '1');
@@ -732,7 +775,7 @@
     box.appendChild(bubbleEl(m));
     seen[m.id] = true;
     if (atBottom || !incoming) scrollBottom();
-    if (incoming) { navigator.vibrate && navigator.vibrate(30); markRead(); }
+    if (incoming) { navigator.vibrate && navigator.vibrate(30); playTone(); markRead(); }
   }
 
   function subscribeMessages() {
@@ -1098,8 +1141,27 @@
     localStream.getAudioTracks().forEach(function (t) { t.enabled = !on; });
     ev.currentTarget.innerHTML = on ? ICONS.micoff : ICONS.mic;
   }
+  var ringAudio = null, toneAudio = null, lastToneAt = 0;
+  function playTone() {
+    if (localStorage.getItem('yn_notif') === '0') return;
+    var now = Date.now();
+    if (now - lastToneAt < 1500) return;
+    lastToneAt = now;
+    try {
+      if (!toneAudio) { toneAudio = new Audio('audio/tone.mp3'); toneAudio.volume = 0.85; }
+      toneAudio.currentTime = 0;
+      toneAudio.play().catch(function () {});
+    } catch (e) {}
+  }
   function startRing() {
     stopRing();
+    try {
+      if (!ringAudio) { ringAudio = new Audio('audio/ring.mp3'); ringAudio.loop = true; ringAudio.volume = 1; }
+      ringAudio.currentTime = 0;
+      ringAudio.play().catch(function () {});
+      navigator.vibrate && navigator.vibrate([600, 400, 600, 400, 600]);
+      return;
+    } catch (e) {}
     try {
       ringCtx = new (window.AudioContext || window.webkitAudioContext)();
       var beep = function () {
@@ -1119,6 +1181,7 @@
     } catch (e) {}
   }
   function stopRing() {
+    if (ringAudio) { try { ringAudio.pause(); ringAudio.currentTime = 0; } catch (e) {} }
     if (ringInt) { clearInterval(ringInt); ringInt = null; }
     if (ringCtx) { try { ringCtx.close(); } catch (e) {} ringCtx = null; }
     navigator.vibrate && navigator.vibrate(0);
