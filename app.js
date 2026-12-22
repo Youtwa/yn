@@ -64,9 +64,10 @@
 
   $('#auth-login').onsubmit = async function (e) {
     e.preventDefault();
-    var phone = $('#li-phone').value, pw = $('#li-pass').value;
+    var idf = $('#li-phone').value.trim(), pw = $('#li-pass').value;
     $('#auth-err').textContent = '';
-    var r = await sb.auth.signInWithPassword({ email: phoneToEmail(phone), password: pw });
+    var email = idf.indexOf('@') > 0 ? idf : phoneToEmail(idf);
+    var r = await sb.auth.signInWithPassword({ email: email, password: pw });
     if (r.error) { $('#auth-err').textContent = 'الرقم ولا كلمة السر ماشي صحيحين'; return; }
     await enter(r.data.user);
   };
