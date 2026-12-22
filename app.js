@@ -697,7 +697,7 @@
   if (micBtn) micBtn.onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   function applyName() {
-    var n = (CFG && CFG.name) ? CFG.name : 'Twajr';
+    var n = (CFG && (CFG.appName || CFG.name)) ? (CFG.appName || CFG.name) : 'Twajr';
     document.title = n;
     var els = document.querySelectorAll('.brand');
     for (var i = 0; i < els.length; i++) els[i].textContent = n;
