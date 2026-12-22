@@ -1,4 +1,4 @@
-var CACHE = 'yn-v8';
+var CACHE = 'yn-v9';
 var CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 var SHELL = [
   './', './index.html', './style.css', './app.js', './config.js', './manifest.json',
