@@ -123,7 +123,10 @@ window.I18N = {
   "toast_signup_fail": "ما قدرناش نسجلو",
   "toast_login_bad": "الرقم ولا كلمة السر ماشي صحيحين",
   "toast_pass_short": "كلمة السر خاصها 6 حروف على الأقل",
-  "lang_saved": "اللغة تبدلت"
+  "lang_saved": "اللغة تبدلت",
+  "row_ring": "نغمة الرنين",
+  "row_tone": "نغمة الرسائل",
+  "sounds_saved": "النغمة تبدلت"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -248,7 +251,10 @@ window.I18N = {
   "toast_signup_fail": "Inscription impossible",
   "toast_login_bad": "Numéro ou mot de passe incorrect",
   "toast_pass_short": "6 caractères minimum",
-  "lang_saved": "Langue changée"
+  "lang_saved": "Langue changée",
+  "row_ring": "Sonnerie",
+  "row_tone": "Son des messages",
+  "sounds_saved": "Son changé"
  },
  "en": {
   "tag": "Chat and calls",
@@ -373,6 +379,9 @@ window.I18N = {
   "toast_signup_fail": "Could not sign up",
   "toast_login_bad": "Wrong number or password",
   "toast_pass_short": "At least 6 characters",
-  "lang_saved": "Language changed"
+  "lang_saved": "Language changed",
+  "row_ring": "Ringtone",
+  "row_tone": "Message sound",
+  "sounds_saved": "Sound changed"
  }
 };
