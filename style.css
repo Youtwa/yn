@@ -334,3 +334,7 @@ input,button{font-family:inherit}
 .tgl.on{background:#17b978}
 .tgl.on:after{left:21px;background:#fff}
 .shint{color:#8b9c94;font-size:13.5px;line-height:1.7;margin:10px 0}
+
+.sicon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
+.srow.red .sicon svg{stroke:#ef5b46}
+#tab-settings .sval{padding-inline-start:10px}
