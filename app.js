@@ -613,7 +613,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       navigator.serviceWorker.ready.then(function (reg) { if (reg.pushManager && !reg.pushManager.__tried) { reg.pushManager.__tried = 1; subscribePush(reg); } }).catch(function () {});
     }
     try {
-      var n = new Notification('Twajr', { body: 'هاد إشعار تجريبي. إلا وصل، الإشعارات خدامة.', icon: 'icons/icon-192.png', tag: 'twajr-test' });
+      var n = new Notification('T_CHAT', { body: 'هاد إشعار تجريبي. إلا وصل، الإشعارات خدامة.', icon: 'icons/icon-192.png', tag: 'twajr-test' });
       n.onclick = function () { window.focus(); n.close(); };
       playTone();
       toast(t('toast_notify_test'), 2000);
@@ -1109,7 +1109,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       fetch(CFG.url + '/functions/v1/yn', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CFG.key, 'apikey': CFG.key },
-        body: JSON.stringify({ recipient: to, kind: kind || 'call', title: (me && me.name) || 'Twajr',
+        body: JSON.stringify({ recipient: to, kind: kind || 'call', title: (me && me.name) || 'T_CHAT',
           text: kind === 'call' ? 'مكالمة داخلة' : 'رسالة جديدة' })
       }).catch(function () {});
     } catch (e) {}
@@ -1403,7 +1403,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
 
   // ---------------- boot ----------------
   function applyName() {
-    var n = (CFG && (CFG.appName || CFG.name)) ? (CFG.appName || CFG.name) : 'Twajr';
+    var n = (CFG && (CFG.appName || CFG.name)) ? (CFG.appName || CFG.name) : 'T_CHAT';
     document.title = n;
     var els = document.querySelectorAll('.brandname');
     for (var i = 0; i < els.length; i++) els[i].textContent = n;
