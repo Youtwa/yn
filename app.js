@@ -9,6 +9,42 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
 
+  var LANG = 'ar';
+  function t(k, vars) {
+    var tbl = (window.I18N && window.I18N[LANG]) || (window.I18N && window.I18N.ar) || {};
+    var s = tbl[k] != null ? tbl[k] : (((window.I18N && window.I18N.ar) || {})[k] || k);
+    if (vars) { for (var key in vars) s = s.replace('{' + key + '}', vars[key]); }
+    return s;
+  }
+  function parseAbout(v) {
+    if (!v) return {};
+    if (String(v).indexOf('av:') === 0) return { av: String(v).slice(3) };
+    try { var o = JSON.parse(v); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function applyLang(lang) {
+    LANG = (lang === 'fr' || lang === 'en') ? lang : 'ar';
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = (LANG === 'ar') ? 'rtl' : 'ltr';
+    var els = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < els.length; i++) els[i].textContent = t(els[i].getAttribute('data-i18n'));
+    var ph = document.querySelectorAll('[data-i18n-ph]');
+    for (var p = 0; p < ph.length; p++) ph[p].placeholder = t(ph[p].getAttribute('data-i18n-ph'));
+    var ar = document.querySelectorAll('[data-i18n-aria]');
+    for (var q = 0; q < ar.length; q++) ar[q].setAttribute('aria-label', t(ar[q].getAttribute('data-i18n-aria')));
+    var vl = document.getElementById('val-lang');
+    if (vl) vl.textContent = t('lang_' + LANG);
+    try { localStorage.setItem('yn_lang', LANG); } catch (e) {}
+    if (me) { renderContacts(); renderStoryBar(); renderStatusPage(); renderCalls(); }
+  }
+  async function saveAbout(patch) {
+    var cur = parseAbout(me.about);
+    for (var k in patch) cur[k] = patch[k];
+    var val = JSON.stringify(cur);
+    var r = await sb.from('people').update({ about: val }).eq('id', me.id);
+    if (!r.error) { me.about = val; return true; }
+    return false;
+  }
+
   var me = null;                 // {id, name, phone}
   var contacts = [];             // [{id, name, phone, last}]
   var peer = null;               // current chat partner {id, name}
@@ -38,15 +74,15 @@
   function dayLabel(iso) {
     var d = new Date(iso), n = new Date();
     var same = function (a, b) { return a.toDateString() === b.toDateString(); };
-    if (same(d, n)) return 'اليوم';
-    if (same(d, new Date(n.getTime() - 86400000))) return 'أمس';
+    if (same(d, n)) return t('today');
+    if (same(d, new Date(n.getTime() - 86400000))) return t('yesterday');
     return d.toLocaleDateString('ar', { day: 'numeric', month: 'long' });
   }
   function listTime(iso) {
     var d = new Date(iso), n = new Date();
     var same = function (x, y) { return x.toDateString() === y.toDateString(); };
     if (same(d, n)) return hhmm(iso);
-    if (same(d, new Date(n.getTime() - 86400000))) return 'أمس';
+    if (same(d, new Date(n.getTime() - 86400000))) return t('yesterday');
     return d.toLocaleDateString('ar', { day: 'numeric', month: 'numeric' });
   }
   function parseVoice(body) {
@@ -86,7 +122,7 @@
     return h;
   }
   function fmtDur(s) { return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
-  function avOf(path) { return path && path.indexOf('av:') === 0 ? path.slice(3) : null; }
+  function avOf(path) { return parseAbout(path).av || null; }
   function avHTML(name, path, cls) {
     var initial = esc((name || '?').trim().charAt(0));
     var av = avOf(path);
@@ -124,7 +160,7 @@
     $('#auth-err').textContent = '';
     var email = idf.indexOf('@') > 0 ? idf : phoneToEmail(idf);
     var r = await sb.auth.signInWithPassword({ email: email, password: pw });
-    if (r.error) { $('#auth-err').textContent = 'الرقم ولا كلمة السر ماشي صحيحين'; return; }
+    if (r.error) { $('#auth-err').textContent = t('toast_login_bad'); return; }
     await enter(r.data.user);
   };
 
@@ -135,20 +171,20 @@
     var pw = $('#su-pass').value;
     var code = $('#su-code').value.trim().toLowerCase();
     $('#auth-err').textContent = '';
-    if (name.length < 2) { $('#auth-err').textContent = 'كتب سميتك'; return; }
-    if (phone.length < 8) { $('#auth-err').textContent = 'الرقم ماشي صحيح'; return; }
-    if (pw.length < 6) { $('#auth-err').textContent = 'كلمة السر خاصها 6 حروف على الأقل'; return; }
+    if (name.length < 2) { $('#auth-err').textContent = t('toast_name_short'); return; }
+    if (phone.length < 8) { $('#auth-err').textContent = t('toast_phone_bad'); return; }
+    if (pw.length < 6) { $('#auth-err').textContent = t('toast_pass_short'); return; }
     var r = await sb.auth.signUp({ email: phoneToEmail(phone), password: pw });
     if (r.error) {
       var em = (r.error && r.error.message) || '';
-      if (/already/i.test(em)) $('#auth-err').textContent = 'هاد الرقم مسجل من قبل';
-      else if (/rate limit/i.test(em)) $('#auth-err').textContent = 'واقيلا حاولت بزاف. تسنى شي دقيقة وعاود';
-      else if (/invalid/i.test(em)) $('#auth-err').textContent = 'الرقم ماشي صحيح';
-      else $('#auth-err').textContent = 'ما قدرناش نسجلو';
+      if (/already/i.test(em)) $('#auth-err').textContent = t('toast_already');
+      else if (/rate limit/i.test(em)) $('#auth-err').textContent = t('toast_rate');
+      else if (/invalid/i.test(em)) $('#auth-err').textContent = t('toast_phone_bad');
+      else $('#auth-err').textContent = t('toast_signup_fail');
       return;
     }
     var user = r.data.user;
-    if (!user) { $('#auth-err').textContent = 'ما قدرناش نسجلو'; return; }
+    if (!user) { $('#auth-err').textContent = t('toast_signup_fail'); return; }
     var inv = rand(8);
     await sb.from('people').upsert({ id: user.id, name: name, phone: phone, invite_code: inv });
     if (code) await joinByCode(code, user.id);
@@ -157,7 +193,7 @@
 
   async function joinByCode(code, myId) {
     var r = await sb.from('people').select('id').eq('invite_code', code).limit(1).single();
-    if (r.error || !r.data) { toast('كود الدعوة ماشي صحيح'); return; }
+    if (r.error || !r.data) { toast(t('toast_invite_bad')); return; }
     var other = r.data.id;
     await sb.from('contacts').upsert([{ owner: myId, contact: other }, { owner: other, contact: myId }]);
   }
@@ -175,6 +211,7 @@
     $('#screen-contacts').hidden = false;
     $('#screen-chat').hidden = true;
     $('#me-name').textContent = me.name;
+    applyLang(parseAbout(me.about).lang || localStorage.getItem('yn_lang') || 'ar');
     showTab('chats');
     await loadContacts();
     loadStories();
@@ -218,7 +255,7 @@
     var box = $('#contact-list');
     box.innerHTML = '';
     if (!contacts.length) {
-      box.innerHTML = '<div class="empty">مازال ما كاين حتى واحد.<br>زيد رقم من فوق 👆</div>';
+      box.innerHTML = '<div class="empty">' + esc(t('empty_contacts')) + '<br>' + esc(t('empty_contacts_hint')) + ' 👆</div>';
       return;
     }
     contacts.forEach(function (c) {
@@ -226,10 +263,10 @@
       row.className = 'crow';
       var preview;
       if (c.last) {
-        preview = c.last.kind === 'photo' ? '📷 صورة' : (c.last.kind === 'voice' ? '🎤 رسالة صوتية' : (c.last.body || ''));
-        if (c.last.sender === me.id) preview = 'أنت: ' + preview;
+        preview = c.last.kind === 'photo' ? '📷 ' + t('msg_photo') : (c.last.kind === 'voice' ? '🎤 ' + t('msg_voice') : (c.last.body || ''));
+        if (c.last.sender === me.id) preview = t('msg_you') + preview;
       } else {
-        preview = 'مازال ما كاين حتى رسالة';
+        preview = t('no_msg_yet');
       }
       row.innerHTML = avHTML(c.name, c.about) +
         '<div class="cinfo"><div class="cname">' + esc(c.name) + '</div>' +
@@ -254,7 +291,7 @@
 
   $('#add-do').onclick = async function () {
     var ph = digits($('#add-phone').value);
-    if (ph.length < 8) { $('#add-msg').textContent = 'الرقم ماشي صحيح'; return; }
+    if (ph.length < 8) { $('#add-msg').textContent = t('toast_phone_bad'); return; }
     if (ph === digits(me.phone)) { $('#add-msg').textContent = 'هاد الرقم ديالك'; return; }
     var r = await sb.from('people').select('id,name,phone').eq('phone', ph).limit(1);
     if (r.error || !r.data || !r.data.length) {
@@ -273,8 +310,8 @@
     var text = 'حل هاد الرابط وسجل فـ Twajr، وكتب هاد الكود: ' + me.invite + '\n' + link;
     try {
       if (navigator.share) await navigator.share({ text: text });
-      else { await navigator.clipboard.writeText(text); toast('تنسخ. صيفطو ليه'); }
-    } catch (e) { toast('ما قدرناش نشاركو'); }
+      else { await navigator.clipboard.writeText(text); toast(t('toast_invite_copied')); }
+    } catch (e) { toast(t('toast_share_fail')); }
   };
 
   // ---------------- tabs ----------------
@@ -306,10 +343,10 @@
   var stories = [];
   function agoShort(iso) {
     var s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-    if (s < 60) return 'دابا';
-    if (s < 3600) return 'قبل ' + Math.floor(s / 60) + ' د';
-    if (s < 86400) return 'قبل ' + Math.floor(s / 3600) + ' س';
-    return 'قبل ' + Math.floor(s / 86400) + ' ي';
+    if (s < 60) return t('now');
+    if (s < 3600) return t('ago_min', { n: Math.floor(s / 60) });
+    if (s < 86400) return t('ago_hour', { n: Math.floor(s / 3600) });
+    return t('ago_day', { n: Math.floor(s / 86400) });
   }
   async function loadStories() {
     try {
@@ -342,7 +379,7 @@
     if (!bar || !me) return;
     bar.innerHTML = '';
     var mine = myStories();
-    bar.appendChild(storyTile(me.name, me.about, 'ستاتي', mine.length > 0, function (e) {
+    bar.appendChild(storyTile(me.name, me.about, t('story_mine'), mine.length > 0, function (e) {
       if (mine.length) openStory(me.id, mine);
       else document.getElementById('story-file').click();
     }, true));
@@ -362,7 +399,7 @@
     row.className = 'crow';
     row.innerHTML = avHTML(me.name, me.about) +
       '<div class="cinfo"><div class="cname">حالتي</div><div class="clast">' +
-      (mine.length ? 'قبل ' + esc(agoShort(mine[mine.length - 1].created_at)) + ' · كاينة 24 سوايع' : 'زيد حالة، كتبان 24 سوايع') +
+      (mine.length ? esc(agoShort(mine[mine.length - 1].created_at)) + ' · ' + esc(t('story_time_left')) : esc(t('story_add'))) +
       '</div></div><div class="cmeta"><span class="badge">+</span></div>';
     row.onclick = function () {
       if (mine.length) openStory(me.id, mine);
@@ -386,7 +423,7 @@
     if (!any) {
       var hint = document.createElement('div');
       hint.className = 'empty';
-      hint.textContent = 'مازال ما كاين حتى حالة من صحابك.';
+      hint.textContent = t('empty_status');
       box.appendChild(hint);
     }
   }
@@ -400,7 +437,7 @@
   function paintStory() {
     var s = storyList[storyIdx];
     if (!s) { document.getElementById('story-view').hidden = true; return; }
-    var who = s.owner === me.id ? 'أنت' : ((contacts.filter(function (c) { return c.id === s.owner; })[0] || {}).name || 'واحد');
+    var who = s.owner === me.id ? t('msg_you').replace(': ','') : ((contacts.filter(function (c) { return c.id === s.owner; })[0] || {}).name || '—');
     document.getElementById('sv-name').textContent = who;
     document.getElementById('sv-time').textContent = agoShort(s.created_at);
     document.getElementById('sv-cap').textContent = s.caption || '';
@@ -418,17 +455,17 @@
     var f = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!f) return;
-    toast('كنصيفط الحالة…', 8000);
+    toast(t('toast_story_sending'), 8000);
     try {
       var blob = await compress(f);
       var path = me.id + '/story-' + Date.now() + '.jpg';
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
-      if (up.error) { toast('الحالة ما تصيفطاتش'); return; }
+      if (up.error) { toast(t('toast_story_fail')); return; }
       var r = await sb.from('stories').insert({ owner: me.id, kind: 'photo', path: path });
-      if (r.error) { toast('الحالة ما تصيفطاتش'); return; }
+      if (r.error) { toast(t('toast_story_fail')); return; }
       await loadStories();
-      toast('الحالة تنشرات', 1400);
-    } catch (err) { toast('الحالة ما تصيفطاتش'); }
+      toast(t('toast_story_ok'), 1400);
+    } catch (err) { toast(t('toast_story_fail')); }
   };
 
   // ---------------- call log ----------------
@@ -448,16 +485,16 @@
     box.innerHTML = '';
     var log = callLog();
     if (!log.length) {
-      box.innerHTML = '<div class="empty">مازال ما كاين حتى مكالمة.<br>دخل على واحد من الرسائل واضغط على 📞</div>';
+      box.innerHTML = '<div class="empty">' + esc(t('empty_calls')) + '<br>' + esc(t('empty_calls_hint')) + '</div>';
       return;
     }
     log.forEach(function (c) {
       var row = document.createElement('div');
       row.className = 'crow';
       var arrow = c.dir === 'out' ? '↗' : '↙';
-      var dur = c.dur ? fmtDur(c.dur) : (c.state === 'active' ? '' : 'ما توصلاتش');
+      var dur = c.dur ? fmtDur(c.dur) : (c.state === 'active' ? '' : t('toast_call_fail'));
       row.innerHTML = '<div class="avatar-s">' + esc((c.name || '?').charAt(0)) + '</div>' +
-        '<div class="cinfo"><div class="cname">' + esc(c.name || 'واحد') + '</div>' +
+        '<div class="cinfo"><div class="cname">' + esc(c.name || '—') + '</div>' +
         '<div class="clast">' + arrow + ' ' + esc(dayLabel(new Date(c.at).toISOString())) + ' · ' + esc(hhmm(new Date(c.at).toISOString())) +
         (dur ? ' · ' + esc(dur) : '') + '</div></div>' +
         '<div class="cmeta"><button class="call" style="width:40px;height:40px" aria-label="عاود">📞</button></div>';
@@ -499,23 +536,23 @@
   document.getElementById('name-close').onclick = function () { document.getElementById('name-sheet').hidden = true; };
   document.getElementById('set-save').onclick = async function () {
     var n = document.getElementById('set-name').value.trim();
-    if (n.length < 2) { document.getElementById('set-msg').textContent = 'كتب سميتك'; return; }
-    document.getElementById('set-msg').textContent = 'كنسجل…';
+    if (n.length < 2) { document.getElementById('set-msg').textContent = t('toast_name_short'); return; }
+    document.getElementById('set-msg').textContent = t('toast_saving');
     var r = await sb.from('people').update({ name: n }).eq('id', me.id);
-    if (r.error) { document.getElementById('set-msg').textContent = 'ما تسجلتش. عاود.'; return; }
+    if (r.error) { document.getElementById('set-msg').textContent = t('toast_save_fail'); return; }
     me.name = n;
     document.getElementById('me-name').textContent = n;
-    document.getElementById('set-msg').textContent = 'تسجلت ✓';
+    document.getElementById('set-msg').textContent = t('toast_saved');
     fillSettings(); renderStoryBar(); renderStatusPage(); renderContacts();
     setTimeout(function () { document.getElementById('name-sheet').hidden = true; }, 700);
   };
   function askNotify() {
-    if (!('Notification' in window)) { toast('الجهاز ما كيدعمش الإشعارات', 2200); return; }
+    if (!('Notification' in window)) { toast(t('toast_notify_unsupported'), 2200); return; }
     if (Notification.permission === 'granted') { sendTestNote(); return; }
-    if (Notification.permission === 'denied') { toast('الإشعارات ممنوعة. حلهم من إعدادات الكروم', 3200); return; }
+    if (Notification.permission === 'denied') { toast(t('toast_notify_denied'), 3200); return; }
     Notification.requestPermission().then(function (p) {
       if (p === 'granted') sendTestNote();
-      else toast('ما عطيتيش الإذن', 2400);
+      else toast(t('toast_notify_no_perm'), 2400);
     });
   }
   function sendTestNote() {
@@ -523,8 +560,8 @@
       var n = new Notification('Twajr', { body: 'هاد إشعار تجريبي. إلا وصل، الإشعارات خدامة.', icon: 'icons/icon-192.png', tag: 'twajr-test' });
       n.onclick = function () { window.focus(); n.close(); };
       playTone();
-      toast('تصيفط الإشعار التجريبي', 2000);
-    } catch (e) { toast('ما قدرناش نصيفطو', 2200); }
+      toast(t('toast_notify_test'), 2000);
+    } catch (e) { toast(t('toast_notify_fail'), 2200); }
   }
   var tn = document.getElementById('row-testnotif');
   if (tn) tn.onclick = askNotify;
@@ -557,7 +594,19 @@
     localStorage.setItem('yn_notif', on ? '0' : '1');
     document.getElementById('tgl-notif').classList.toggle('on', !on);
   };
-  document.getElementById('row-theme').onclick = function () { toast('الوضع الداكن فقط دابا', 1600); };
+  document.getElementById('row-theme').onclick = function () { toast(t('toast_dark_only'), 1600); };
+  document.getElementById('row-lang').onclick = function () { document.getElementById('lang-sheet').hidden = false; };
+  document.getElementById('lang-close').onclick = function () { document.getElementById('lang-sheet').hidden = true; };
+  ['ar', 'fr', 'en'].forEach(function (code) {
+    var el = document.getElementById('pick-' + code);
+    if (!el) return;
+    el.onclick = async function () {
+      document.getElementById('lang-sheet').hidden = true;
+      applyLang(code);
+      await saveAbout({ lang: code });
+      toast(t('lang_saved'), 1400);
+    };
+  });
   document.getElementById('row-privacy').onclick = function () { document.getElementById('privacy-sheet').hidden = false; };
   document.getElementById('privacy-close').onclick = function () { document.getElementById('privacy-sheet').hidden = true; };
   document.getElementById('row-help').onclick = function () { document.getElementById('help-sheet').hidden = false; };
@@ -567,8 +616,8 @@
     var text = 'حل هاد الرابط وسجل فـ Twajr، وكتب هاد الكود: ' + me.invite + '\n' + link;
     try {
       if (navigator.share) await navigator.share({ text: text });
-      else { await navigator.clipboard.writeText(text); toast('تنسخ. صيفطو ليه'); }
-    } catch (e) { toast('ما قدرناش نشاركو'); }
+      else { await navigator.clipboard.writeText(text); toast(t('toast_invite_copied')); }
+    } catch (e) { toast(t('toast_share_fail')); }
   };
   document.getElementById('row-logout').onclick = async function () {
     try { await sb.auth.signOut(); } catch (e) {}
@@ -584,14 +633,12 @@
       var blob = await compress(f, 720);
       var path = me.id + '/avatar-' + Date.now() + '.jpg';
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
-      if (up.error) { toast('الصورة ما تصيفطاتش'); return; }
-      var val = 'av:' + path;
-      var r = await sb.from('people').update({ about: val }).eq('id', me.id);
-      if (r.error) { toast('الصورة ما تسجلتش'); return; }
-      me.about = val;
+      if (up.error) { toast(t('toast_photo_fail')); return; }
+      var okAv = await saveAbout({ av: path });
+      if (!okAv) { toast(t('toast_save_fail')); return; }
       paintProfile(); renderStoryBar(); renderStatusPage(); renderContacts();
-      toast('الصورة تبدلت', 1400);
-    } catch (err) { toast('الصورة ما تصيفطاتش'); }
+      toast(t('toast_saved'), 1400);
+    } catch (err) { toast(t('toast_photo_fail')); }
   };
 
   // ---------------- chat ----------------
@@ -638,7 +685,7 @@
       .or('and(sender.eq.' + me.id + ',recipient.eq.' + peer.id + '),and(sender.eq.' + peer.id + ',recipient.eq.' + me.id + ')')
       .order('created_at', { ascending: false })
       .limit(200);
-    if (r.error) { toast('ما قدرتش نجيب الرسائل'); return; }
+    if (r.error) { toast(t('toast_load_fail')); return; }
     var list = (r.data || []).slice().reverse();
     if (!list.length) {
       box.innerHTML = '<div class="empty">مازال ما كاين حتى رسالة.<br>بدا بالسلام 👋</div>';
@@ -819,7 +866,7 @@
     input.value = '';
     var r = await sb.from('messages').insert({ sender: me.id, recipient: peer.id, kind: 'text', body: text })
       .select('id,sender,recipient,kind,body,photo_path,created_at,read_at').single();
-    if (r.error) { toast('ما تصيفطاتش. عاود.'); input.value = text; return; }
+    if (r.error) { toast(t('toast_send_fail')); input.value = text; return; }
     addMessage(r.data, false);
   };
 
@@ -829,18 +876,18 @@
     var f = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!f || !peer) return;
-    toast('كنصيفط الصورة…', 6000);
+    toast(t('toast_photo_sending'), 6000);
     try {
       var blob = await compress(f);
       var path = me.id + '/' + Date.now() + '.jpg';
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
-      if (up.error) { toast('الصورة ما تصيفطاتش'); return; }
+      if (up.error) { toast(t('toast_photo_fail')); return; }
       var r = await sb.from('messages').insert({ sender: me.id, recipient: peer.id, kind: 'photo', photo_path: path })
         .select('id,sender,recipient,kind,body,photo_path,created_at,read_at').single();
-      if (r.error) { toast('الصورة ما تصيفطاتش'); return; }
+      if (r.error) { toast(t('toast_photo_fail')); return; }
       addMessage(r.data, false);
-      toast('تصيفطات', 1200);
-    } catch (err) { toast('الصورة ما تصيفطاتش'); }
+      toast(t('toast_photo_ok'), 1200);
+    } catch (err) { toast(t('toast_photo_fail')); }
   };
 
   async function compress(file, maxPx) {
@@ -860,12 +907,12 @@
   async function startRecording() {
     if (!peer) return;
     try { recStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { toast('خاصنا إذن الميكرو'); return; }
+    catch (e) { toast(t('toast_mic_perm')); return; }
     var mime = '';
     if (window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus';
     else if (window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm')) mime = 'audio/webm';
     try { rec = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined); }
-    catch (e) { toast('التسجيل ما خدامش'); recStream.getTracks().forEach(function (t) { t.stop(); }); return; }
+    catch (e) { toast(t('toast_rec_fail')); recStream.getTracks().forEach(function (t) { t.stop(); }); return; }
     recChunks = [];
     rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
     rec.start();
@@ -873,11 +920,11 @@
     $('#mic-btn').classList.add('rec');
     var bar = document.createElement('div');
     bar.className = 'recbar'; bar.id = 'recbar';
-    bar.textContent = 'كنسجل… 00:00';
+    bar.textContent = t('recording', { t: '00:00' });
     document.body.appendChild(bar);
     recTimer = setInterval(function () {
       var s = Math.floor((Date.now() - recStart) / 1000);
-      bar.textContent = 'كنسجل… ' + fmtDur(s) + ' (كليكي على الميكرو باش تصيفط)';
+      bar.textContent = t('recording', { t: fmtDur(s) });
       if (s >= 120) stopRecording(true);
     }, 500);
   }
@@ -895,7 +942,7 @@
     var blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
     rec = null;
     if (!send || dur < 1 || !blob.size || !peer) return;
-    toast('كنصيفط…', 8000);
+    toast(t('toast_voice_sending'), 8000);
     try {
       var path = me.id + '/voice-' + Date.now() + '.webm';
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: blob.type || 'audio/webm' });
@@ -906,7 +953,7 @@
         .select('id,sender,recipient,kind,body,photo_path,created_at,read_at').single();
       if (r.error) { toast('ما تصيفطاتش'); return; }
       addMessage(r.data, false);
-      toast('تصيفطات', 1200);
+      toast(t('toast_photo_ok'), 1200);
     } catch (e) { toast('ما تصيفطاتش'); }
   }
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
@@ -989,11 +1036,11 @@
   async function startCall() {
     if (callState !== 'idle' || !peer) return;
     var joined = await ensureSignalRetry();
-    if (!joined) { toast('ما قدرتش نتصل بالسيرفر'); return; }
+    if (!joined) { toast(t('toast_signal_fail')); return; }
     isCaller = true; callState = 'calling'; callStartTs = Date.now();
     showCallUI('outgoing');
     try { localStream = await getMic(); }
-    catch (e) { endCall(true); toast('خاصنا إذن الميكرو'); return; }
+    catch (e) { endCall(true); toast(t('toast_mic_perm')); return; }
     pc = newPC();
     localStream.getTracks().forEach(function (t) { pc.addTrack(t, localStream); });
     var offer = await pc.createOffer({ offerToReceiveAudio: true });
@@ -1017,7 +1064,7 @@
     showCallUI('active');
     setStatus('كنتصلو…');
     try { localStream = await getMic(); }
-    catch (e) { send({ t: 'bye' }); endCall(true); toast('خاصنا إذن الميكرو'); return; }
+    catch (e) { send({ t: 'bye' }); endCall(true); toast(t('toast_mic_perm')); return; }
     pc = newPC();
     localStream.getTracks().forEach(function (t) { pc.addTrack(t, localStream); });
     await pc.setRemoteDescription(new RTCSessionDescription(pendingOffer));
@@ -1051,11 +1098,11 @@
     pendingOffer = null; pendingCands = []; remoteSet = false; isCaller = false;
     if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
     $('#call').hidden = true;
-    if (!silent) toast('سالا الاتصال');
+    if (!silent) toast(t('call_ended'));
   }
   function callFailed() {
     setStatus('ما قدرتش تتوصل المكالمة');
-    setTimeout(function () { endCall(true); toast('المكالمة ما توصلاتش'); }, 1800);
+    setTimeout(function () { endCall(true); toast(t('toast_call_fail')); }, 1800);
   }
 
   async function onSignal(p) {
@@ -1093,7 +1140,7 @@
         return;
       }
       if (p.t === 'bye') { endCall(false); return; }
-      if (p.t === 'busy') { if (callState === 'calling') { endCall(true); toast('مشغول دابا'); } return; }
+      if (p.t === 'busy') { if (callState === 'calling') { endCall(true); toast(t('toast_busy')); } return; }
     } catch (e) {}
   }
 
