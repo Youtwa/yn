@@ -222,3 +222,7 @@ input,button{font-family:inherit}
 .sheet label{color:var(--dim);font-size:13px}
 .sheet input{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
 .sheet .link{font-size:14px}
+
+.link.danger{color:#ff8a76;font-weight:600}
+.sheet .field{margin:0 0 4px}
+.sheet .primary{margin-top:6px}
