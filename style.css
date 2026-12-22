@@ -355,6 +355,8 @@ input,button{font-family:inherit}
 .sicon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
 .srow.red .sicon svg{stroke:#ef5b46}
 #tab-settings .sval{padding-inline-start:10px}
+#priv-who,#priv-ticks,#priv-lastseen{cursor:pointer}
+#priv-who .sval,#priv-ticks .sval,#priv-lastseen .sval{color:#17b978;font-weight:600}
 
 /* ---------- voice waveform ---------- */
 .voice{display:inline-flex;align-items:center;gap:9px;vertical-align:middle;direction:ltr}
