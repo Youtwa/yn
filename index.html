@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=43">
 </head>
 <body>
 
@@ -120,6 +120,14 @@
         <div class="srow" id="row-testnotif">
           <span class="sicon"><svg viewBox="0 0 24 24"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.4 5.3 1.4 5.3H5.1s1.4-1.3 1.4-5.3z"/><path d="M10 18a2 2 0 0 0 4 0"/><path d="M17.5 3.5l2 2"/></svg></span><span class="slabel2" data-i18n="row_test_notif">جرب الإشعار</span>
           <span class="sval" data-i18n="val_now">دابا</span><span class="schev">‹</span>
+        </div>
+        <div class="srow" id="row-ring">
+          <span class="sicon"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="15.5" r="2.6"/></svg></span><span class="slabel2" data-i18n="row_ring">نغمة الرنين</span>
+          <span class="sval" id="val-ring">—</span><span class="schev">‹</span>
+        </div>
+        <div class="srow" id="row-tone">
+          <span class="sicon"><svg viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9z"/><path d="M18 8.5a5 5 0 0 1 0 7"/></svg></span><span class="slabel2" data-i18n="row_tone">نغمة الرسائل</span>
+          <span class="sval" id="val-tone">—</span><span class="schev">‹</span>
         </div>
         <div class="srow" id="row-theme">
           <span class="sicon"><svg viewBox="0 0 24 24"><path d="M20 14.4A8.2 8.2 0 0 1 9.6 4 8.4 8.4 0 1 0 20 14.4z"/></svg></span><span class="slabel2" data-i18n="row_theme">المظهر</span>
@@ -235,6 +243,15 @@
   </div>
 </div>
 
+<!-- ============ sound sheet ============ -->
+<div id="sound-sheet" class="overlay" hidden>
+  <div class="sheet sheet-tall">
+    <h3 id="sound-title" data-i18n="row_ring">نغمة الرنين</h3>
+    <div id="sound-list" class="snd-list"></div>
+    <button id="sound-close" class="link" data-i18n="close">سد</button>
+  </div>
+</div>
+
 <!-- ============ language sheet ============ -->
 <div id="lang-sheet" class="overlay" hidden>
   <div class="sheet">
@@ -283,6 +300,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js?v=41"></script>
 <script src="i18n.js?v=41"></script>
-<script src="app.js?v=42"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>
