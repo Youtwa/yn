@@ -349,3 +349,8 @@ input,button{font-family:inherit}
 .vfillin i{display:block;flex:1 1 auto;width:2px;min-height:2px;border-radius:1px;background:#2ee08a}
 .row.you .vbase i{background:#46655a}
 .row.you .vfillin i{background:#37c98f}
+
+/* settings tab header: no duplicate name */
+.home-head.settings-head .hname{text-align:left;direction:ltr}
+.home-head.settings-head .peer{display:none}
+.home-head.settings-head .brand.small{text-align:left;font-size:15px;font-weight:700;color:#cfe6dc;margin-top:0}
