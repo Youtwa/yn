@@ -1,4 +1,4 @@
-var CACHE = 'yn-v2';
+var CACHE = 'yn-v3';
 var CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 var SHELL = [
   './', './index.html', './style.css', './app.js', './config.js', './manifest.json',
@@ -33,6 +33,14 @@ self.addEventListener('fetch', function (e) {
       caches.open(CACHE).then(function (c) { c.put('./index.html', cp); });
       return r;
     }).catch(function () { return caches.match('./index.html'); }));
+    return;
+  }
+  if (/\/(app\.js|config\.js|index\.html)$/.test(u.pathname)) {
+    e.respondWith(fetch(req).then(function (r) {
+      var cp = r.clone();
+      caches.open(CACHE).then(function (c) { c.put(req, cp); });
+      return r;
+    }).catch(function () { return caches.match(req); }));
     return;
   }
   e.respondWith(caches.match(req).then(function (hit) {
