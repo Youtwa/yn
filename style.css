@@ -505,3 +505,15 @@ html[data-theme="light"] .row.you .bubble:after{border-left-color:#ffffff}
 html[data-theme="light"] .bubble .time,html[data-theme="light"] .bubble .tick{color:rgba(0,0,0,.45)}
 html[data-theme="light"] .row.me .bubble .tick.read{color:#2196f3}
 html[data-theme="light"] .day{background:#fff;color:#667781}
+
+/* ---------- presence ---------- */
+.chat-who{flex:1 1 auto;min-width:0;text-align:right;display:flex;flex-direction:column;gap:1px}
+.chat-who .peer{flex:none;padding:0;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peer-status{font-size:11.5px;color:#7fa596;line-height:1.2;min-height:0}
+html[dir="ltr"] .chat-who{text-align:left}
+#screen-chat header .peer{flex:none}
+.avatar-wrap{position:relative;flex:0 0 50px;width:50px;height:50px}
+.online-dot{position:absolute;bottom:0;right:0;width:13px;height:13px;border-radius:50%;
+  background:#22c55e;border:2.5px solid #07130f;box-shadow:0 0 6px rgba(34,197,94,.7)}
+html[data-theme="light"] .online-dot{border-color:#fff}
+html[data-theme="light"] .peer-status{color:#667781}
