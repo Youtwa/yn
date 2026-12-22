@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 
@@ -64,6 +64,9 @@
   <header>
     <div class="brand small">Twajr</div>
     <div id="me-name" class="peer"></div>
+    <button id="set-btn" class="call" aria-label="الإعدادات">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 8a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
     <button id="add-btn" class="call" aria-label="زيد واحد">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
@@ -93,6 +96,21 @@
     <button type="submit" id="send-btn" aria-label="صيفط">➤</button>
   </form>
   <input id="file" type="file" accept="image/*" hidden>
+</div>
+
+<!-- ============ settings sheet ============ -->
+<div id="set-sheet" class="overlay" hidden>
+  <div class="sheet">
+    <h3>الإعدادات</h3>
+    <div class="field">
+      <label for="set-name">سميتك</label>
+      <input id="set-name" type="text" autocomplete="name" placeholder="سميتك">
+    </div>
+    <p id="set-msg" class="err"></p>
+    <button id="set-save" class="primary">سجل السميّة</button>
+    <button id="logout" class="link danger">خروج من الحساب</button>
+    <button id="set-close" class="link">سد</button>
+  </div>
 </div>
 
 <!-- ============ add contact sheet ============ -->
