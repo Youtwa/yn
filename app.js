@@ -303,6 +303,7 @@
   var callStart = 0;
   var timerInt = null;
   var ringCtx = null, ringInt = null;
+  var retryInt = null, retryCount = 0;
   var wakeLock = null;
 
   async function ensureSignal() {
@@ -371,6 +372,18 @@
     var offer = await pc.createOffer({ offerToReceiveAudio: true });
     await pc.setLocalDescription(offer);
     send({ t: 'offer', sdp: pc.localDescription });
+    retryCount = 0;
+    if (retryInt) clearInterval(retryInt);
+    retryInt = setInterval(function () {
+      if (callState !== 'calling' || !pc || !pc.localDescription) { clearInterval(retryInt); retryInt = null; return; }
+      retryCount++;
+      if (retryCount > 8) {
+        clearInterval(retryInt); retryInt = null;
+        setStatus('ما كاينش جواب — التطبيق خاصو يكون محلول عندها');
+        return;
+      }
+      send({ t: 'offer', sdp: pc.localDescription });
+    }, 2500);
     keepAwake();
   }
 
@@ -417,6 +430,7 @@
     callState = 'idle';
     stopRing();
     if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    if (retryInt) { clearInterval(retryInt); retryInt = null; }
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     if (localStream) { localStream.getTracks().forEach(function (t) { t.stop(); }); localStream = null; }
     var audio = $('#remote');
@@ -442,6 +456,7 @@
         return;
       }
       if (p.t === 'offer') {
+        if (callState === 'incoming' || callState === 'connecting' || callState === 'active') { return; }
         if (callState !== 'idle') { send({ t: 'busy' }); return; }
         pendingOffer = p.sdp;
         callState = 'incoming';
@@ -451,6 +466,7 @@
       }
       if (p.t === 'answer') {
         if (isCaller && pc && callState === 'calling') {
+          if (retryInt) { clearInterval(retryInt); retryInt = null; }
           await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
           remoteSet = true;
           for (var i = 0; i < pendingCands.length; i++) {
@@ -596,7 +612,15 @@
     if (s.data && s.data.session) await enter(s.data.session.user);
     else showLogin();
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        reg.update().catch(function () {});
+      }).catch(function () {});
     }
   })();
 })();
