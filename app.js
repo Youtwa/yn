@@ -157,6 +157,14 @@
     row.dataset.id = m.id;
     var b = document.createElement('div');
     b.className = 'bubble';
+    if (m.kind === 'voice' && m.photo_path) {
+      var au = document.createElement('audio');
+      au.controls = true;
+      au.preload = 'metadata';
+      au.onerror = function () { au.outerHTML = '<span>الرسالة الصوتية ما وصلاتش</span>'; };
+      b.appendChild(au);
+      loadPhoto(m.photo_path, null, au);
+    }
     if (m.kind === 'photo' && m.photo_path) {
       var img = document.createElement('img');
       img.alt = 'صورة';
@@ -179,9 +187,10 @@
     return row;
   }
 
-  async function loadPhoto(path, img) {
-    if (signed[path]) { img.src = signed[path]; return; }
-    photoQueue.push({ path: path, img: img });
+  async function loadPhoto(path, img, el) {
+    var target = el || img;
+    if (signed[path]) { target.src = signed[path]; return; }
+    photoQueue.push({ path: path, img: target });
     if (photoQueue.length === 1) flushPhotos();
   }
   var flushing = false;
@@ -613,6 +622,79 @@
 
   $('#call-btn').onclick = startCall;
   window.addEventListener('beforeunload', function () { if (callState !== 'idle') send({ t: 'bye' }); });
+
+
+  // ---------------- voice messages ----------------
+  var rec = null, recChunks = [], recStart = 0, recTimer = null, recStream = null;
+
+  function fmtDur(s) {
+    return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2);
+  }
+
+  async function startRecording() {
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      toast('خاصنا إذن الميكرو');
+      return;
+    }
+    var mime = '';
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus';
+    else if (window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm')) mime = 'audio/webm';
+    try {
+      rec = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+    } catch (e) {
+      toast('التسجيل ما خدامش فهاد التليفون');
+      recStream.getTracks().forEach(function (t) { t.stop(); });
+      return;
+    }
+    recChunks = [];
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+    rec.start();
+    recStart = Date.now();
+    $('#mic-btn').classList.add('rec');
+    var bar = document.createElement('div');
+    bar.className = 'recbar';
+    bar.id = 'recbar';
+    bar.textContent = 'كنسجل… 00:00 (كليكي على الميكرو باش تصيفط)';
+    document.body.appendChild(bar);
+    recTimer = setInterval(function () {
+      var s = Math.floor((Date.now() - recStart) / 1000);
+      bar.textContent = 'كنسجل… ' + fmtDur(s) + ' (كليكي على الميكرو باش تصيفط)';
+      if (s >= 120) stopRecording(true);
+    }, 500);
+    navigator.vibrate && navigator.vibrate(30);
+  }
+
+  async function stopRecording(send) {
+    if (!rec) return;
+    var dur = Math.round((Date.now() - recStart) / 1000);
+    clearInterval(recTimer); recTimer = null;
+    $('#mic-btn').classList.remove('rec');
+    var bar = document.getElementById('recbar');
+    if (bar) bar.remove();
+    var done = new Promise(function (res) { rec.onstop = res; });
+    try { rec.stop(); } catch (e) {}
+    await done;
+    if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; }
+    var blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
+    rec = null;
+    if (!send || dur < 1 || !blob.size) return;
+    toast('كنصيفط الرسالة الصوتية…', 8000);
+    try {
+      var path = me.id + '/voice-' + Date.now() + '.webm';
+      var up = await sb.storage.from('photos').upload(path, blob, { contentType: blob.type || 'audio/webm' });
+      if (up.error) { toast('ما تصيفطاتش'); return; }
+      var r = await sb.from('messages').insert({ sender: me.id, kind: 'voice', photo_path: path, body: String(dur) })
+        .select('id,sender,kind,body,photo_path,created_at').single();
+      if (r.error) { toast('ما تصيفطاتش'); return; }
+      addMessage(r.data, false);
+      toast('تصيفطات', 1200);
+    } catch (e) { toast('ما تصيفطاتش'); }
+  }
+
+  var micBtn = document.getElementById('mic-btn');
+  if (micBtn) micBtn.onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- boot ----------------
   document.addEventListener('visibilitychange', function () {
