@@ -139,7 +139,15 @@ window.I18N = {
   "privacy_who_contacts": "صحابي",
   "privacy_who_me": "غير أنا",
   "privacy_on": "خدامة",
-  "privacy_off": "مطقية"
+  "privacy_off": "مطقية",
+  "row_update": "تحديث التطبيق",
+  "update_checking": "كنقلب…",
+  "update_fail": "ما قدرتش نقلب على التحديث. عاود.",
+  "update_ready": "كاين تحديث جديد — كليكي هنا",
+  "update_apk": "كاين نسخة جديدة من التطبيق، كنتحمل فيها…",
+  "update_applying": "كنحمل النسخة الجديدة…",
+  "update_latest": "عندك آخر نسخة",
+  "version_n": "النسخة {n}"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -280,7 +288,15 @@ window.I18N = {
   "privacy_who_contacts": "Mes contacts",
   "privacy_who_me": "Moi seulement",
   "privacy_on": "Activé",
-  "privacy_off": "Désactivé"
+  "privacy_off": "Désactivé",
+  "row_update": "Mise à jour de l'app",
+  "update_checking": "Recherche…",
+  "update_fail": "Recherche impossible. Réessayez.",
+  "update_ready": "Nouvelle version disponible — appuyez ici",
+  "update_apk": "Nouvelle version de l'app, téléchargement…",
+  "update_applying": "Installation de la nouvelle version…",
+  "update_latest": "Vous avez la dernière version",
+  "version_n": "Version {n}"
  },
  "en": {
   "tag": "Chat and calls",
@@ -421,6 +437,14 @@ window.I18N = {
   "privacy_who_contacts": "My contacts",
   "privacy_who_me": "Only me",
   "privacy_on": "On",
-  "privacy_off": "Off"
+  "privacy_off": "Off",
+  "row_update": "Update app",
+  "update_checking": "Checking…",
+  "update_fail": "Could not check for updates. Try again.",
+  "update_ready": "New version available — tap here",
+  "update_apk": "New app build, downloading…",
+  "update_applying": "Installing the new version…",
+  "update_latest": "You are on the latest version",
+  "version_n": "Version {n}"
  }
 };
