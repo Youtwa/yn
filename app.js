@@ -306,17 +306,53 @@
   var retryInt = null, retryCount = 0;
   var wakeLock = null;
 
-  async function ensureSignal() {
-    if (callChan) return;
-    var r = await sb.from('call_room').select('token').limit(1).single();
-    if (r.error || !r.data) throw new Error('no room');
-    callToken = r.data.token;
-    callChan = sb.channel('yn-call-' + callToken, { config: { broadcast: { self: false } } });
-    callChan.on('broadcast', { event: 'sig' }, function (msg) { onSignal(msg.payload); });
-    await new Promise(function (res) {
-      callChan.subscribe(function (status) { if (status === 'SUBSCRIBED') res(); });
-    });
-    send({ t: 'hello' });
+  var signalReady = false;
+  var ensureBusy = false;
+
+  function setDot(on) {
+    var d = document.getElementById('sig');
+    if (d) d.className = 'sig ' + (on ? 'on' : 'off');
+  }
+
+  async function ensureSignal(force) {
+    if (ensureBusy) return;
+    if (signalReady && !force) return;
+    ensureBusy = true;
+    try {
+      if (callChan) { try { sb.removeChannel(callChan); } catch (e) {} callChan = null; signalReady = false; }
+      if (!callToken) {
+        var r = await sb.from('call_room').select('token').limit(1).single();
+        if (r.error || !r.data) throw new Error('no room');
+        callToken = r.data.token;
+      }
+      callChan = sb.channel('yn-call-' + callToken, { config: { broadcast: { self: false } } });
+      callChan.on('broadcast', { event: 'sig' }, function (msg) { onSignal(msg.payload); });
+      var ok = await new Promise(function (res) {
+        var done = false;
+        var t = setTimeout(function () { if (!done) { done = true; res(false); } }, 8000);
+        callChan.subscribe(function (status) {
+          if (status === 'SUBSCRIBED') { if (!done) { done = true; clearTimeout(t); res(true); } }
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            if (!done) { done = true; clearTimeout(t); res(false); }
+          }
+        });
+      });
+      if (!ok) throw new Error('signal join failed');
+      signalReady = true;
+      setDot(true);
+      send({ t: 'hello' });
+    } finally {
+      ensureBusy = false;
+    }
+  }
+
+  async function ensureSignalRetry() {
+    for (var i = 0; i < 3; i++) {
+      try { await ensureSignal(true); return true; }
+      catch (e) { await new Promise(function (r) { setTimeout(r, 1200); }); }
+    }
+    setDot(false);
+    return false;
   }
 
   function send(obj) {
@@ -356,7 +392,8 @@
 
   async function startCall() {
     if (callState !== 'idle') return;
-    try { await ensureSignal(); } catch (e) { toast('ما قدرتش نوجد المكالمة'); return; }
+    var joined = await ensureSignalRetry();
+    if (!joined) { toast('ما قدرتش نتصل بالسيرفر. عاود.'); return; }
     isCaller = true;
     callState = 'calling';
     showCallUI('outgoing');
@@ -579,8 +616,18 @@
 
   // ---------------- boot ----------------
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && callChan) send({ t: 'hello' });
+    if (document.visibilityState === 'visible') {
+      ensureSignalRetry().then(function () { if (signalReady) send({ t: 'hello' }); });
+    }
   });
+  window.addEventListener('online', function () {
+    ensureSignalRetry().then(function () { if (signalReady) send({ t: 'hello' }); });
+  });
+  setInterval(function () {
+    if (document.visibilityState === 'visible' && !signalReady) {
+      ensureSignalRetry();
+    }
+  }, 15000);
 
   // --- debug hook (harmless; used by automated tests) ---
   window.__yn = {
