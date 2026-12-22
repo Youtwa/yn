@@ -209,7 +209,8 @@ window.I18N = {
   "book_fail": "ما قدرتش نقرا جهات الاتصال.",
   "book_add": "زيد",
   "book_added": "تزاد",
-  "book_denied": "ما عطيتيش إذن جهات الاتصال."
+  "book_denied": "ما عطيتيش إذن جهات الاتصال.",
+  "apk_perm": "سمح بالتثبيت لـ T_CHAT من الإعدادات، وعاود كليكي."
  },
  "fr": {
   "tag": "Chat et appels",
@@ -420,7 +421,8 @@ window.I18N = {
   "book_fail": "Impossible de lire les contacts.",
   "book_add": "Ajouter",
   "book_added": "Ajouté",
-  "book_denied": "Vous n'avez pas autorisé les contacts."
+  "book_denied": "Vous n'avez pas autorisé les contacts.",
+  "apk_perm": "Autorisez l'installation pour T_CHAT dans les réglages, puis réessayez."
  },
  "en": {
   "tag": "Chat and calls",
@@ -631,6 +633,7 @@ window.I18N = {
   "book_fail": "Could not read the contacts.",
   "book_add": "Add",
   "book_added": "Added",
-  "book_denied": "Contact permission was not given."
+  "book_denied": "Contact permission was not given.",
+  "apk_perm": "Allow installs for T_CHAT in the settings, then tap again."
  }
 };
