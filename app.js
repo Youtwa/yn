@@ -33,8 +33,20 @@
     for (var q = 0; q < ar.length; q++) ar[q].setAttribute('aria-label', t(ar[q].getAttribute('data-i18n-aria')));
     var vl = document.getElementById('val-lang');
     if (vl) vl.textContent = t('lang_' + LANG);
+    var vt = document.getElementById('val-theme');
+    if (vt) vt.textContent = t(document.documentElement.getAttribute('data-theme') === 'light' ? 'val_light' : 'val_dark');
     try { localStorage.setItem('yn_lang', LANG); } catch (e) {}
     if (me) { renderContacts(); renderStoryBar(); renderStatusPage(); renderCalls(); }
+  }
+  function applyTheme(th) {
+    var v = (th === 'light') ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', v);
+    var el = document.getElementById('val-theme');
+    if (el) el.textContent = t(v === 'light' ? 'val_light' : 'val_dark');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', v === 'light' ? '#f6f7f2' : '#0b3d2e');
+    try { localStorage.setItem('yn_theme', v); } catch (e) {}
+    return v;
   }
   async function saveAbout(patch) {
     var cur = parseAbout(me.about);
@@ -212,6 +224,7 @@
     $('#screen-chat').hidden = true;
     $('#me-name').textContent = me.name;
     applyLang(parseAbout(me.about).lang || localStorage.getItem('yn_lang') || 'ar');
+    applyTheme(parseAbout(me.about).theme || localStorage.getItem('yn_theme') || 'dark');
     showTab('chats');
     await loadContacts();
     loadStories();
@@ -594,7 +607,12 @@
     localStorage.setItem('yn_notif', on ? '0' : '1');
     document.getElementById('tgl-notif').classList.toggle('on', !on);
   };
-  document.getElementById('row-theme').onclick = function () { toast(t('toast_dark_only'), 1600); };
+  document.getElementById('row-theme').onclick = async function () {
+    var cur = parseAbout(me.about).theme || localStorage.getItem('yn_theme') || 'dark';
+    var next = (cur === 'light') ? 'dark' : 'light';
+    applyTheme(next);
+    await saveAbout({ theme: next });
+  };
   document.getElementById('row-lang').onclick = function () { document.getElementById('lang-sheet').hidden = false; };
   document.getElementById('lang-close').onclick = function () { document.getElementById('lang-sheet').hidden = true; };
   ['ar', 'fr', 'en'].forEach(function (code) {
