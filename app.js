@@ -425,6 +425,72 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     openChat({ id: other.id, name: other.name });
   };
 
+  // ---------------- add from the phone's contacts ----------------
+  function intlPhone(raw) {
+    var d = digits(raw);
+    if (!d) return '';
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.charAt(0) === '0') d = '212' + d.slice(1);
+    return d;
+  }
+  var bookBtn = document.getElementById('add-book');
+  if (bookBtn) {
+    if (!(navigator.contacts && navigator.contacts.select)) {
+      bookBtn.hidden = true;
+    } else {
+      bookBtn.onclick = async function () {
+        var box = document.getElementById('book-list');
+        var msg = document.getElementById('add-msg');
+        box.innerHTML = '';
+        msg.textContent = t('book_reading');
+        var picked = [];
+        try {
+          picked = await navigator.contacts.select(['tel'], { multiple: true });
+        } catch (e) {
+          msg.textContent = t('book_fail');
+          return;
+        }
+        var nums = [];
+        (picked || []).forEach(function (c) {
+          (c.tel || []).forEach(function (raw) {
+            var n = intlPhone(raw);
+            if (n && n.length >= 10 && nums.indexOf(n) < 0) nums.push(n);
+          });
+        });
+        if (!nums.length) { msg.textContent = t('book_empty'); return; }
+        nums = nums.slice(0, 40);
+        msg.textContent = t('book_searching');
+        var found = [];
+        for (var i = 0; i < nums.length; i++) {
+          var r = await edge({ action: 'lookup', phone: nums[i] });
+          if (r && r.person && r.person.id && r.person.id !== me.id) found.push(r.person);
+        }
+        msg.textContent = found.length ? '' : t('book_none');
+        found.forEach(function (per) {
+          var row = document.createElement('div');
+          row.className = 'bookrow';
+          row.innerHTML = '<div><div class="bname">' + esc(per.name || '—') + '</div><div class="bnum">+' + esc(digits(per.phone || '')) + '</div></div>';
+          var add = document.createElement('button');
+          add.textContent = t('book_add');
+          add.onclick = async function () {
+            add.disabled = true;
+            var r2 = await edge({ action: 'link', to: per.id });
+            if (r2 && r2.ok) {
+              add.textContent = '✓';
+              await loadContacts();
+              toast(t('book_added'), 1600);
+            } else {
+              add.disabled = false;
+              toast(t('toast_add_fail'), 1800);
+            }
+          };
+          row.appendChild(add);
+          box.appendChild(row);
+        });
+      };
+    }
+  }
+
   $('#add-invite').onclick = async function () {
     var link = location.origin + location.pathname + '?invite=' + (me.invite || '');
     var text = 'حل هاد الرابط وسجل فـ Twajr، وكتب هاد الكود: ' + me.invite + '\n' + link;
@@ -1833,7 +1899,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 77;
+  var APP_V = 78;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
