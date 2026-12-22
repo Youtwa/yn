@@ -1,4 +1,4 @@
-var CACHE = 'yn-v45';
+var CACHE = 'yn-v46';
 var CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 var VENDOR = './vendor/supabase.js';
 var SHELL = [
@@ -60,7 +60,7 @@ self.addEventListener('fetch', function (e) {
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-  var title = d.title || 'Twajr';
+  var title = d.title || 'T_CHAT';
   var opts = {
     body: d.body || 'رسالة جديدة',
     icon: './icons/icon-192.png',
