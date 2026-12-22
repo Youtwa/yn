@@ -115,6 +115,16 @@ input,button{font-family:inherit}
 }
 .hintline{color:#ef5b46;font-size:13px;min-height:18px;margin:2px 0 10px;text-align:center}
 
+/* ---------- password eye ---------- */
+.pwbox{position:relative}
+.pwbox input{padding-inline-end:46px}
+.eye{
+  position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);
+  width:38px;height:38px;border:0;background:transparent;color:#8b9c94;
+  display:grid;place-items:center;border-radius:10px;
+}
+.eye:active{background:#152520}
+
 /* ---------- group call ---------- */
 .groupbar{display:flex;gap:10px;padding:12px 14px 4px}
 .pillbtn{
