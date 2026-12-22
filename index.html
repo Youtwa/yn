@@ -11,38 +11,52 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 
 <!-- ============ auth ============ -->
 <div id="auth" class="screen">
-  <div class="brand">Twajr</div>
-  <p class="tag">دردشة ومكالمة</p>
+  <div class="auth-inner">
+    <div class="brand">Twajr</div>
+    <p class="tag">دردشة ومكالمة</p>
 
-  <form id="auth-login">
-    <label for="li-phone">رقم التيليفون</label>
-    <input id="li-phone" type="tel" inputmode="tel" autocomplete="username" placeholder="06XXXXXXXX" required>
-    <label for="li-pass">كلمة السر</label>
-    <input id="li-pass" type="password" autocomplete="current-password" required>
-    <button type="submit" class="primary">دخل</button>
-    <p class="switch">ما عندكش حساب؟ <button type="button" id="go-signup" class="link">سجل</button></p>
-  </form>
+    <form id="auth-login" class="authform">
+      <div class="field">
+        <label for="li-phone">رقم التيليفون</label>
+        <input id="li-phone" type="tel" inputmode="tel" autocomplete="username" placeholder="06XXXXXXXX" required>
+      </div>
+      <div class="field">
+        <label for="li-pass">كلمة السر</label>
+        <input id="li-pass" type="password" autocomplete="current-password" placeholder="••••••" required>
+      </div>
+      <button type="submit" class="primary">دخل</button>
+      <p class="switch">ما عندكش حساب؟ <button type="button" id="go-signup" class="link">سجل</button></p>
+    </form>
 
-  <form id="auth-signup" hidden>
-    <label for="su-name">السمية</label>
-    <input id="su-name" type="text" autocomplete="name" required>
-    <label for="su-phone">رقم التيليفون</label>
-    <input id="su-phone" type="tel" inputmode="tel" placeholder="06XXXXXXXX" required>
-    <label for="su-pass">كلمة السر (6 حروف على الأقل)</label>
-    <input id="su-pass" type="password" autocomplete="new-password" required>
-    <label for="su-code">كود الدعوة (اختياري)</label>
-    <input id="su-code" type="text" autocapitalize="off" placeholder="8 حروف">
-    <button type="submit" class="primary">صاوب الحساب</button>
-    <p class="switch">عندك حساب؟ <button type="button" id="go-login" class="link">دخل</button></p>
-  </form>
+    <form id="auth-signup" class="authform" hidden>
+      <div class="field">
+        <label for="su-name">السمية</label>
+        <input id="su-name" type="text" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label for="su-phone">رقم التيليفون</label>
+        <input id="su-phone" type="tel" inputmode="tel" placeholder="06XXXXXXXX" required>
+      </div>
+      <div class="field">
+        <label for="su-pass">كلمة السر (6 حروف على الأقل)</label>
+        <input id="su-pass" type="password" autocomplete="new-password" required>
+      </div>
+      <div class="field">
+        <label for="su-code">كود الدعوة (اختياري)</label>
+        <input id="su-code" type="text" autocapitalize="off" placeholder="8 حروف">
+      </div>
+      <button type="submit" class="primary">صاوب الحساب</button>
+      <p class="switch">عندك حساب؟ <button type="button" id="go-login" class="link">دخل</button></p>
+    </form>
 
-  <p id="auth-err" class="err"></p>
+    <p id="auth-err" class="err"></p>
+  </div>
 </div>
 
 <!-- ============ contacts ============ -->
