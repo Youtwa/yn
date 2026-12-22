@@ -1103,6 +1103,38 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   var rowUpdate = document.getElementById('row-update');
   if (rowUpdate) rowUpdate.onclick = function () { checkUpdate(false); };
 
+  // ---------------- show / hide password ----------------
+  (function () {
+    var ids = ['li-pass', 'su-pass', 'fg-pass', 'ps-1', 'ps-2'];
+    var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var EYEOFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4"/></svg>';
+    ids.forEach(function (id) {
+      var inp = document.getElementById(id);
+      if (!inp) return;
+      var box = inp.parentNode;
+      if (box && box.classList) box.classList.add('pwbox');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'eye';
+      b.setAttribute('aria-label', 'show password');
+      b.innerHTML = EYE;
+      b.onclick = function (ev) {
+        ev.preventDefault();
+        var show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        b.innerHTML = show ? EYEOFF : EYE;
+        try { inp.focus(); } catch (e) {}
+      };
+      inp.addEventListener('blur', function () {
+        if (inp.type !== 'password') {
+          inp.type = 'password';
+          b.innerHTML = EYE;
+        }
+      });
+      if (box && box.appendChild) box.appendChild(b);
+    });
+  })();
+
   // ---------------- recovery code ----------------
   function normCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   async function sha256hex(str) {
@@ -1147,14 +1179,28 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     msg.style.color = '#ef5b46';
     if (a.length < 6) { msg.textContent = t('forgot_short_pass'); return; }
     if (a !== b2) { msg.textContent = t('pass_mismatch'); return; }
+    msg.style.color = '#8b9c94';
     msg.textContent = '…';
-    var r = await edge({ action: 'change_pw', pass: a });
-    if (r && r.ok) {
+    var done = false, errTxt = '';
+    try {
+      var u = await sb.auth.updateUser({ password: a });
+      if (u && !u.error) done = true;
+      else if (u && u.error) errTxt = u.error.message || 'error';
+    } catch (e) { errTxt = (e && e.message) || 'exception'; }
+    if (!done) {
+      var r = await edge({ action: 'change_pw', pass: a });
+      if (r && r.ok) done = true;
+      else if (!errTxt) errTxt = (r && r.error) ? r.error : 'no answer';
+    }
+    if (done) {
       msg.style.color = '#17b978';
       msg.textContent = t('pass_ok');
+      toast(t('pass_ok'), 1800);
       setTimeout(function () { document.getElementById('pass-sheet').hidden = true; }, 1500);
     } else {
-      msg.textContent = t('forgot_fail');
+      msg.style.color = '#ef5b46';
+      msg.textContent = t('forgot_fail') + ' (' + String(errTxt).slice(0, 90) + ')';
+      toast(t('forgot_fail'), 2400);
     }
   };
 
@@ -1602,7 +1648,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 69;
+  var APP_V = 70;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
