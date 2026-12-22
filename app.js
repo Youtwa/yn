@@ -1158,7 +1158,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     el = document.createElement('div');
     el.className = 'tile';
     el.id = 'tile-' + uid;
-    el.innerHTML = '<video autoplay playsinline' + (uid === me.id ? ' muted' : '') + '></video><span class="tname">' + esc(name || '—') + '</span>';
+    el.innerHTML = '<video autoplay playsinline' + (uid === me.id ? ' muted' : '') + '></video><span class="tname">' + esc(name || '—') + '</span><span class="sigdot">•</span>';
     grid.appendChild(el);
     layoutRoom();
     return el;
@@ -1173,7 +1173,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
 
   async function roomMedia(withCam) {
     if (roomStream) return roomStream;
-    var want = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: withCam ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } } : false };
+    var want = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: withCam ? { facingMode: 'user', width: { ideal: 320, max: 640 }, height: { ideal: 240, max: 480 }, frameRate: { ideal: 15, max: 24 } } : false };
     try { roomStream = await navigator.mediaDevices.getUserMedia(want); }
     catch (e) {
       try { roomStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); roomCam = false; }
@@ -1187,6 +1187,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var pc2 = new RTCPeerConnection(ICE);
     roomPcs[uid] = pc2;
     roomStream.getTracks().forEach(function (tr) { pc2.addTrack(tr, roomStream); });
+    applySendCaps(pc2);
     pc2.onicecandidate = function (e) {
       if (e.candidate) roomSend({ t: 'cand', to: uid, c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate });
     };
@@ -1199,11 +1200,101 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       v.play().catch(function () {});
     };
     pc2.onconnectionstatechange = function () {
-      if (pc2.connectionState === 'failed') { roomMsg(t('grp_weak')); }
-      if (pc2.connectionState === 'connected') { roomMsg(''); }
+      var tile = document.getElementById('tile-' + uid);
+      if (pc2.connectionState === 'connected') {
+        roomMsg('');
+        if (tile) tile.classList.remove('weak', 'dropped');
+        peerTries[uid] = 0;
+      } else if (pc2.connectionState === 'disconnected') {
+        if (tile) tile.classList.add('weak');
+        // give it a few seconds, then try to rebuild instead of dropping the tile
+        setTimeout(function () {
+          if (roomPcs[uid] !== pc2) return;
+          if (pc2.connectionState === 'disconnected' || pc2.connectionState === 'failed') roomRepair(uid);
+        }, 3000);
+      } else if (pc2.connectionState === 'failed') {
+        roomRepair(uid);
+      }
     };
     return pc2;
   }
+
+  var peerTries = {};
+  var VIDEO_TIER = 220000; // bits/s per peer, lowered further when the link is bad
+  function applySendCaps(pc2) {
+    try {
+      pc2.getSenders().forEach(function (sd) {
+        if (!sd.track) return;
+        var params = sd.getParameters ? sd.getParameters() : null;
+        if (!params || !params.encodings || !params.encodings.length) return;
+        if (sd.track.kind === 'video') {
+          params.encodings[0].maxBitrate = VIDEO_TIER;
+          params.encodings[0].scaleResolutionDownBy = 2; // 320x240 out of a 640x480 capture
+          params.degradationPreference = 'balanced';
+        } else {
+          params.encodings[0].maxBitrate = 40000; // keep voice safe
+          params.encodings[0].priority = 'high';
+          params.degradationPreference = 'maintain-framerate';
+        }
+        try { sd.setParameters(params); } catch (e) {}
+      });
+    } catch (e) {}
+  }
+  function setVideoTier(bps) {
+    VIDEO_TIER = bps;
+    Object.keys(roomPcs).forEach(function (uid) { applySendCaps(roomPcs[uid]); });
+  }
+  async function roomRepair(uid) {
+    var pc2 = roomPcs[uid];
+    if (!pc2) return;
+    peerTries[uid] = (peerTries[uid] || 0) + 1;
+    var tile = document.getElementById('tile-' + uid);
+    if (peerTries[uid] > 3) {
+      if (tile) tile.classList.add('dropped');
+      roomMsg(t('grp_weak'));
+      return;
+    }
+    if (tile) tile.classList.add('weak');
+    try { pc2.restartIce && pc2.restartIce(); } catch (e) {}
+    try { if (me.id < uid) await roomOffer(uid); } catch (e) {}
+  }
+  var statsInt = null;
+  function startRoomStats() {
+    if (statsInt) clearInterval(statsInt);
+    statsInt = setInterval(async function () {
+      if (!roomId) return;
+      var worstLoss = 0;
+      for (var uid of Object.keys(roomPcs)) {
+        var pc2 = roomPcs[uid];
+        if (!pc2 || !pc2.getStats) continue;
+        try {
+          var st = await pc2.getStats();
+          var loss = 0, jitter = 0;
+          st.forEach(function (r) {
+            if (r.type === 'inbound-rtp' && (r.kind === 'video' || r.kind === 'audio')) {
+              if (typeof r.packetsLost === 'number' && typeof r.packetsReceived === 'number') {
+                var tot = r.packetsLost + r.packetsReceived;
+                if (tot > 0) loss = Math.max(loss, (r.packetsLost / tot) * 100);
+              }
+              if (typeof r.jitter === 'number') jitter = Math.max(jitter, r.jitter);
+            }
+          });
+          worstLoss = Math.max(worstLoss, loss);
+          var tile = document.getElementById('tile-' + uid);
+          if (tile) {
+            var bad = loss > 6 || jitter > 0.08 || pc2.connectionState !== 'connected';
+            tile.classList.toggle('weak', bad);
+            var dot = tile.querySelector('.sigdot');
+            if (dot) dot.textContent = bad ? '⚠' : '•';
+          }
+        } catch (e) {}
+      }
+      // adaptive: fewer bits when the room is struggling, more when it is clean
+      if (worstLoss > 8) setVideoTier(120000);
+      else if (worstLoss < 1.5 && VIDEO_TIER < 320000) setVideoTier(300000);
+    }, 4000);
+  }
+  function stopRoomStats() { if (statsInt) { clearInterval(statsInt); statsInt = null; } }
 
   function roomSend(obj) {
     if (!roomChan) return;
@@ -1300,6 +1391,8 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     });
     roomMic = true; roomCam = roomStream.getVideoTracks().length > 0;
     paintRoomBtns();
+    setVideoTier(220000);
+    startRoomStats();
     if (history.replaceState) history.replaceState(null, '', location.pathname + '#room=' + id);
   }
 
@@ -1322,6 +1415,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var grid = document.getElementById('room-grid');
     if (grid) grid.innerHTML = '';
     roomId = null;
+    stopRoomStats();
     if (history.replaceState) history.replaceState(null, '', location.pathname);
     if (!silent) toast(t('grp_left'), 1400);
   }
@@ -2120,7 +2214,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 89;
+  var APP_V = 90;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
