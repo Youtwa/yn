@@ -276,7 +276,8 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     $('#screen-chat').hidden = true;
     $('#me-name').textContent = me.name;
     try { localStorage.setItem('yn_uid', me.id); localStorage.setItem('yn_name', me.name || ''); } catch (e) {}
-    applyLang(parseAbout(me.about).lang || localStorage.getItem('yn_lang') || 'ar');
+    // the account decides the language; Arabic unless that account chose otherwise
+    applyLang(parseAbout(me.about).lang || 'ar');
     applyTheme(parseAbout(me.about).theme || localStorage.getItem('yn_theme') || 'dark');
     applySounds(parseAbout(me.about));
     if (!parseAbout(me.about).recovery) {
@@ -1949,7 +1950,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 83;
+  var APP_V = 84;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
