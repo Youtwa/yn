@@ -569,6 +569,9 @@
     });
   }
   function sendTestNote() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then(function (reg) { if (reg.pushManager && !reg.pushManager.__tried) { reg.pushManager.__tried = 1; subscribePush(reg); } }).catch(function () {});
+    }
     try {
       var n = new Notification('Twajr', { body: 'هاد إشعار تجريبي. إلا وصل، الإشعارات خدامة.', icon: 'icons/icon-192.png', tag: 'twajr-test' });
       n.onclick = function () { window.focus(); n.close(); };
@@ -578,7 +581,7 @@
   }
   var tn = document.getElementById('row-testnotif');
   if (tn) tn.onclick = askNotify;
-  if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
+  if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator && CFG.vapidPublic) {
     navigator.serviceWorker.ready.then(function (reg) {
       if (!reg.pushManager) return;
       reg.pushManager.getSubscription().then(function (sub) {
