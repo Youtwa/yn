@@ -20,7 +20,8 @@ body{
   color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic",Tahoma,sans-serif;
   overscroll-behavior:none;
 }
-.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+.screen{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+@supports not (height:100dvh){.screen{height:100%}}
 [hidden]{display:none !important}
 
 /* ---------- login ---------- */
@@ -283,10 +284,10 @@ input,button{font-family:inherit}
 /* ---------- tabs ---------- */
 .tabpage{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .tabpage[hidden]{display:none !important}
-.tabbar{display:flex;flex:0 0 auto;background:#0a1d17;border-top:1px solid var(--line);
-  padding:7px 0 calc(7px + var(--safe-bottom))}
+.tabbar{display:flex;flex:0 0 auto;position:relative;z-index:20;background:#0a1d17;border-top:1px solid var(--line);
+  padding:7px 0 calc(10px + var(--safe-bottom));touch-action:manipulation}
 .tab{flex:1;background:none;border:0;color:#7fa596;display:flex;flex-direction:column;align-items:center;gap:4px;
-  font-size:11px;padding:4px 0;font-family:inherit}
+  font-size:11px;padding:6px 0;font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .tab svg{width:23px;height:23px;display:block}
 .tab.active{color:#17b978}
 .tab.active svg{filter:drop-shadow(0 0 7px rgba(23,185,120,.55))}
