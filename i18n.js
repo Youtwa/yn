@@ -164,7 +164,14 @@ window.I18N = {
   "code_copied": "تنسخ",
   "code_fail": "ما قدرتش نسجل الكود. عاود.",
   "row_code": "كود الاسترجاع",
-  "val_show": "وري"
+  "val_show": "وري",
+  "row_pass": "كلمة السر",
+  "pass_title": "بدل كلمة السر",
+  "pass_hint": "كتب كلمة سر جديدة، 6 حروف على الأقل.",
+  "pass_repeat": "عاودها",
+  "pass_save": "سجل",
+  "pass_mismatch": "الجوج ماشي كيفكيف.",
+  "pass_ok": "تبدلت كلمة السر."
  },
  "fr": {
   "tag": "Chat et appels",
@@ -330,7 +337,14 @@ window.I18N = {
   "code_copied": "Copié",
   "code_fail": "Impossible d'enregistrer le code. Réessayez.",
   "row_code": "Code de récupération",
-  "val_show": "Voir"
+  "val_show": "Voir",
+  "row_pass": "Mot de passe",
+  "pass_title": "Changer le mot de passe",
+  "pass_hint": "Nouveau mot de passe, 6 caractères minimum.",
+  "pass_repeat": "Répétez",
+  "pass_save": "Enregistrer",
+  "pass_mismatch": "Les deux ne correspondent pas.",
+  "pass_ok": "Mot de passe changé."
  },
  "en": {
   "tag": "Chat and calls",
@@ -496,6 +510,13 @@ window.I18N = {
   "code_copied": "Copied",
   "code_fail": "Could not save the code. Try again.",
   "row_code": "Recovery code",
-  "val_show": "Show"
+  "val_show": "Show",
+  "row_pass": "Password",
+  "pass_title": "Change password",
+  "pass_hint": "New password, at least 6 characters.",
+  "pass_repeat": "Repeat it",
+  "pass_save": "Save",
+  "pass_mismatch": "The two do not match.",
+  "pass_ok": "Password changed."
  }
 };
