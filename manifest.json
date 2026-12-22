@@ -1,6 +1,6 @@
 {
-  "name": "Twajr",
-  "short_name": "Twajr",
+  "name": "T_CHAT",
+  "short_name": "T_CHAT",
   "description": "دردشة ومكالمة صوتية بيناتنا",
   "start_url": "./",
   "scope": "./",
