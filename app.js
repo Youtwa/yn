@@ -409,7 +409,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#add-close').onclick = function () { $('#add-sheet').hidden = true; };
 
   $('#add-do').onclick = async function () {
-    var ph = digits($('#add-phone').value);
+    var ph = canonPhone($('#add-phone').value);
     if (ph.length < 8) { $('#add-msg').textContent = t('toast_phone_bad'); return; }
     if (ph === digits(me.phone)) { $('#add-msg').textContent = t('toast_phone_yours'); return; }
     $('#add-msg').textContent = '…';
@@ -427,13 +427,15 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   };
 
   // ---------------- add from the phone's contacts ----------------
-  function intlPhone(raw) {
+  // one canonical form everywhere: digits only, no 00, no leading 0, country code kept
+  function canonPhone(raw) {
     var d = digits(raw);
     if (!d) return '';
     if (d.indexOf('00') === 0) d = d.slice(2);
     if (d.charAt(0) === '0') d = '212' + d.slice(1);
     return d;
   }
+  function intlPhone(raw) { return canonPhone(raw); }
   function hasBridge() {
     return !!(window.TwajrApp && window.TwajrApp.hasContactsPicker && typeof window.TwajrApp.pickContacts === 'function');
   }
@@ -1947,7 +1949,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 82;
+  var APP_V = 83;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
