@@ -124,6 +124,8 @@ input,button{font-family:inherit}
 #call.video .call-actions{position:absolute;left:0;right:0;bottom:calc(30px + var(--safe-bottom));margin:0;z-index:4}
 #call.video .call-name{position:absolute;top:calc(12px + var(--safe-top));left:0;right:0;z-index:4;font-size:16px;text-shadow:0 1px 8px rgba(0,0,0,.85)}
 #call.video .call-status{position:absolute;top:calc(36px + var(--safe-top));left:0;right:0;z-index:4;font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+#call.video .call-status{direction:rtl}
+#call.video:not(.live) #local-video{display:none}
 #call.video .avatar{display:none}
 
 /* ---------- call ---------- */
