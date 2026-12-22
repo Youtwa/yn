@@ -159,11 +159,28 @@
     var b = document.createElement('div');
     b.className = 'bubble';
     if (m.kind === 'voice' && m.photo_path) {
+      var wrap = document.createElement('span');
+      wrap.className = 'voice';
+      var vb = document.createElement('button');
+      vb.type = 'button';
+      vb.className = 'vbtn';
+      vb.textContent = '\u25B6';
+      var vd = document.createElement('span');
+      vd.className = 'vdur';
+      var secs = parseInt(m.body || '0', 10) || 0;
+      vd.textContent = fmtDur(secs);
       var au = document.createElement('audio');
-      au.controls = true;
       au.preload = 'metadata';
-      au.onerror = function () { au.outerHTML = '<span>الرسالة الصوتية ما وصلاتش</span>'; };
-      b.appendChild(au);
+      au.style.display = 'none';
+      vb.onclick = function (ev) {
+        ev.stopPropagation();
+        if (au.paused) { au.play().catch(function () {}); vb.textContent = '\u275A\u275A'; }
+        else { au.pause(); vb.textContent = '\u25B6'; }
+      };
+      au.onended = function () { vb.textContent = '\u25B6'; };
+      au.onerror = function () { vd.textContent = 'ما وصلاتش'; };
+      wrap.appendChild(vb); wrap.appendChild(vd); wrap.appendChild(au);
+      b.appendChild(wrap);
       loadPhoto(m.photo_path, null, au);
     }
     if (m.kind === 'photo' && m.photo_path) {
