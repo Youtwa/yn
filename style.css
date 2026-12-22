@@ -299,3 +299,12 @@ input,button{font-family:inherit}
 .srow b{color:#eaf5f0;font-weight:600;direction:ltr;font-size:14.5px}
 .primary.ghost{background:none;border:1px solid rgba(23,185,120,.5);color:#7fd9b2;margin-top:16px;height:50px;font-size:15.5px}
 #tab-settings .link.danger{display:block;width:100%;text-align:center;margin-top:18px;font-size:15px}
+
+/* ---------- avatars / profile photo ---------- */
+.avatar-s,.scircle{overflow:hidden}
+.avatar-s img,.scircle img,.pav-circle img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.pav{display:flex;flex-direction:column;align-items:center;gap:9px;margin:4px 0 22px}
+.pav-circle{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 35% 30%,#1d5c46,#0c241d);border:1px solid #2b5f4d;
+  color:#bff5dc;font-size:36px;font-weight:700}
+.pav-hint{font-size:12.5px;color:#7fd9b2}
