@@ -580,22 +580,30 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
         '<div class="cinfo"><div class="cname">' + label + '</div>' +
         '<div class="clast">' + arrow + ' ' + esc(dayLabel(new Date(c.at).toISOString())) + ' · ' + esc(hhmm(new Date(c.at).toISOString())) +
         (dur ? ' · ' + esc(dur) : '') + '</div></div>' +
-        '<div class="cmeta"><button class="call" style="width:40px;height:40px" aria-label="عاود">' +
+        '<div class="cmeta">' +
+        '<button class="call" data-act="voice" style="width:40px;height:40px" aria-label="عيّط">' +
         '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg>' +
+        '</button>' +
+        '<button class="call" data-act="video" style="width:40px;height:40px" aria-label="فيديو">' +
+        '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="12.5" height="12" rx="3"/><path d="M15 10.5l5.2-3.1a.7.7 0 0 1 1.1.6v8a.7.7 0 0 1-1.1.6L15 13.5z"/></svg>' +
         '</button></div>';
       row.onclick = function () {
         var c2 = contacts.filter(function (x) { return x.id === c.id; })[0];
         if (c2) { openChat(c2); } else { toast(t('toast_not_registered'), 1600); }
       };
-      var btn = row.querySelector('.call');
-      if (btn) btn.onclick = function (ev) {
-        ev.stopPropagation();
-        var c2 = contacts.filter(function (x) { return x.id === c.id; })[0];
-        if (!c2) { toast(t('toast_not_registered'), 1600); return; }
-        peer = { id: c2.id, name: c2.name };
-        if (callState !== 'idle') { toast(t('toast_busy'), 1400); return; }
-        startCall(false);
-      };
+      var btns = row.querySelectorAll('.call');
+      for (var bi = 0; bi < btns.length; bi++) {
+        btns[bi].onclick = function (ev) {
+          ev.stopPropagation();
+          var video = ev.currentTarget.getAttribute('data-act') === 'video';
+          var c2 = contacts.filter(function (x) { return x.id === c.id; })[0];
+          if (!c2) { toast(t('toast_not_registered'), 1600); return; }
+          if (callState !== 'idle') { toast(t('toast_busy'), 1400); return; }
+          peer = { id: c2.id, name: c2.name };
+          $('#chat-name').textContent = c2.name;
+          startCall(video);
+        };
+      }
       box.appendChild(row);
     });
   }
@@ -1717,7 +1725,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 72;
+  var APP_V = 73;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
