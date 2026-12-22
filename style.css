@@ -108,6 +108,13 @@ input,button{font-family:inherit}
 #send-btn{background:linear-gradient(180deg,var(--accent),var(--accent2));color:#04140e;border:0;font-size:17px}
 #photo-btn:active,#send-btn:active{transform:scale(.94)}
 
+.codebox{
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:2px;color:#eaf5f0;
+  background:#0f1a16;border:1px solid #23332c;border-radius:14px;padding:16px;text-align:center;
+  direction:ltr;margin:8px 0 14px;user-select:all;
+}
+.hintline{color:#ef5b46;font-size:13px;min-height:18px;margin:2px 0 10px;text-align:center}
+
 /* ---------- video call ---------- */
 #remote-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}
 #local-video{
