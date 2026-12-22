@@ -446,3 +446,9 @@ html[data-theme="light"] #screen-chat header .peer{color:#12261e}
 }
 #composer #text{flex:1 1 auto;min-width:0;width:auto}
 #composer #photo-btn,#composer #mic-btn,#composer #send-btn{flex:0 0 42px;width:42px;height:42px;min-width:42px}
+#composer #text{flex:1 1 0 !important;width:0 !important;min-width:0 !important}
+#composer{flex-wrap:nowrap;overflow:hidden}
+@media (max-width:380px){
+  #composer{gap:5px;padding-left:6px;padding-right:6px}
+  #composer #photo-btn,#composer #mic-btn,#composer #send-btn{flex:0 0 38px;width:38px;height:38px;min-width:38px}
+}
