@@ -253,6 +253,15 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     if (r2.error) toast(t('toast_add_fail'));
   }
 
+  function paintCachedHome() {
+    try {
+      var cc = cacheGet('yn_contacts_cache');
+      if (cc && cc.length) { contacts = cc; renderContacts(); }
+      var lm = cacheGet('yn_lastmsg_cache');
+      if (lm && lm.length) { lastMsgCache = lm; renderContacts(); }
+    } catch (e) {}
+  }
+
   async function enter(user) {
     var p = await sb.from('people').select('id,name,phone,invite_code,about').eq('id', user.id).single();
     if (p.data) me = { id: user.id, name: p.data.name, phone: p.data.phone, invite: p.data.invite_code, about: p.data.about };
@@ -273,6 +282,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       setTimeout(function () { issueRecoveryCode(true).catch(function () {}); }, 1200);
     }
     showTab('chats');
+    paintCachedHome();
     await loadContacts();
     loadStories();
     subscribeMessages();
@@ -297,6 +307,8 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       (un.data || []).forEach(function (x) { unread[x.sender] = (unread[x.sender] || 0) + 1; });
     } catch (e) {}
     contacts.forEach(function (ct) { ct.unread = unread[ct.id] || 0; });
+    cacheSet('yn_contacts_cache', contacts);
+    cacheSet('yn_lastmsg_cache', lastMsgCache.slice(-80));
     contacts.forEach(function (ct) {
       for (var i = lastMsgCache.length - 1; i >= 0; i--) {
         var x = lastMsgCache[i];
@@ -1340,6 +1352,10 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       hydrateAvatars(avDiv);
     }
     seen = {};
+    var cached = cacheGet(threadKey(peer.id));
+    if (cached && cached.length) {
+      try { renderThreadList(cached); scrollBottom(); } catch (e) {}
+    }
     await loadMessages();
     markRead();
     ensureSignal();
@@ -1357,6 +1373,27 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     return [me.id, peer.id].sort().join('_');
   }
 
+  function cacheGet(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+  function cacheSet(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+  function threadKey(id) { return 'yn_th_' + id; }
+
+  function renderThreadList(list) {
+    var box = $('#msgs');
+    box.innerHTML = '';
+    seen = {};
+    var lastDay = '';
+    list.forEach(function (m) {
+      var d = dayLabel(m.created_at);
+      if (d !== lastDay) { box.appendChild(dayEl(d)); lastDay = d; }
+      box.appendChild(bubbleEl(m));
+      seen[m.id] = true;
+    });
+  }
+
   async function loadMessages() {
     var box = $('#msgs');
     box.innerHTML = '';
@@ -1369,16 +1406,12 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var list = (r.data || []).slice().reverse();
     if (!list.length) {
       box.innerHTML = '<div class="empty">مازال ما كاين حتى رسالة.<br>بدا بالسلام 👋</div>';
+      cacheSet(threadKey(peer.id), []);
       return;
     }
-    var lastDay = '';
-    list.forEach(function (m) {
-      var d = dayLabel(m.created_at);
-      if (d !== lastDay) { box.appendChild(dayEl(d)); lastDay = d; }
-      box.appendChild(bubbleEl(m));
-      seen[m.id] = true;
-    });
+    renderThreadList(list);
     scrollBottom();
+    cacheSet(threadKey(peer.id), list.slice(-120));
   }
 
   function dayEl(text) {
@@ -1553,10 +1586,28 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var text = input.value.trim();
     if (!text || !peer) return;
     input.value = '';
+    var tmpId = 'tmp-' + Date.now();
+    var optimistic = { id: tmpId, sender: me.id, recipient: peer.id, kind: 'text', body: text, created_at: new Date().toISOString(), read_at: null };
+    var box = $('#msgs');
+    var el = bubbleEl(optimistic);
+    el.classList.add('pending');
+    box.appendChild(el);
+    scrollBottom();
     var r = await sb.from('messages').insert({ sender: me.id, recipient: peer.id, kind: 'text', body: text })
       .select('id,sender,recipient,kind,body,photo_path,created_at,read_at').single();
-    if (r.error) { toast(t('toast_send_fail')); input.value = text; return; }
-    addMessage(r.data, false);
+    if (r.error) {
+      el.classList.remove('pending');
+      el.classList.add('failed');
+      toast(t('toast_send_fail'));
+      input.value = text;
+      return;
+    }
+    el.classList.remove('pending');
+    el.dataset.id = r.data.id;
+    seen[r.data.id] = true;
+    var cached2 = cacheGet(threadKey(peer.id)) || [];
+    cached2.push(r.data);
+    cacheSet(threadKey(peer.id), cached2.slice(-120));
   };
 
   // photos
@@ -1648,7 +1699,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 70;
+  var APP_V = 71;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
