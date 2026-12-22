@@ -183,7 +183,19 @@ window.I18N = {
   "grp_weak": "الاتصال ضعيف",
   "grp_full": "الغرفة عامرة (4 أشخاص)",
   "grp_left": "خرجتي من الغرفة",
-  "grp_bad_code": "الكود قصير"
+  "grp_bad_code": "الكود قصير",
+  "notif_title": "فعّل الإشعارات",
+  "notif_hint": "باش يوصلوك الإشعارات والمكالمات حتى إلى التطبيق مسدود، خاصك تسمح بالإشعارات.",
+  "notif_yes": "سمح بالإشعارات",
+  "notif_later": "من بعد",
+  "notif_thanks": "شكرا، الإشعارات خدامة دابا",
+  "notif_on": "مفعّلة",
+  "notif_ask": "فعّلها",
+  "notif_blocked": "مسدودة من المتصفح",
+  "notif_unsupported": "ما مدعوماش",
+  "notif_no_push": "ما كاينش دعم",
+  "notif_subscribed": "مفعّلة · هاد الجهاز مشترك",
+  "notif_need_sub": "مفعّلة · هاد الجهاز ماشي مشترك"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -368,7 +380,19 @@ window.I18N = {
   "grp_weak": "Connexion faible",
   "grp_full": "Salle pleine (4 personnes)",
   "grp_left": "Vous avez quitté",
-  "grp_bad_code": "Code trop court"
+  "grp_bad_code": "Code trop court",
+  "notif_title": "Activer les notifications",
+  "notif_hint": "Pour recevoir les messages et les appels même quand l'app est fermée, autorisez les notifications.",
+  "notif_yes": "Autoriser",
+  "notif_later": "Plus tard",
+  "notif_thanks": "Merci, les notifications marchent",
+  "notif_on": "Activées",
+  "notif_ask": "À activer",
+  "notif_blocked": "Bloquées par le navigateur",
+  "notif_unsupported": "Non pris en charge",
+  "notif_no_push": "Non pris en charge",
+  "notif_subscribed": "Activées · cet appareil est abonné",
+  "notif_need_sub": "Activées · cet appareil n'est pas abonné"
  },
  "en": {
   "tag": "Chat and calls",
@@ -553,6 +577,18 @@ window.I18N = {
   "grp_weak": "Weak connection",
   "grp_full": "Room is full (4 people)",
   "grp_left": "You left the room",
-  "grp_bad_code": "Code too short"
+  "grp_bad_code": "Code too short",
+  "notif_title": "Turn on notifications",
+  "notif_hint": "To get messages and calls even when the app is closed, allow notifications.",
+  "notif_yes": "Allow notifications",
+  "notif_later": "Later",
+  "notif_thanks": "Thanks, notifications work now",
+  "notif_on": "On",
+  "notif_ask": "Turn on",
+  "notif_blocked": "Blocked by the browser",
+  "notif_unsupported": "Not supported",
+  "notif_no_push": "Not supported",
+  "notif_subscribed": "On · this device is subscribed",
+  "notif_need_sub": "On · this device is not subscribed"
  }
 };
