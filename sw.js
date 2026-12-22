@@ -1,8 +1,8 @@
-var CACHE = 'yn-v28';
+var CACHE = 'yn-v29';
 var CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 var SHELL = [
   './', './index.html', './style.css', './app.js', './config.js', './manifest.json',
-  './icons/icon-192.png', './icons/icon-512.png'
+  './icons/icon-192.png', './icons/icon-512.png', './audio/ring.mp3', './audio/tone.mp3'
 ];
 
 self.addEventListener('install', function (e) {
@@ -52,5 +52,38 @@ self.addEventListener('fetch', function (e) {
       }
       return r;
     });
+  }));
+});
+
+// ---------- push notifications ----------
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  var title = d.title || 'Twajr';
+  var opts = {
+    body: d.body || 'رسالة جديدة',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    tag: d.tag || ('twajr-' + Date.now()),
+    renotify: true,
+    vibrate: d.kind === 'call' ? [600, 400, 600, 400, 600] : [120, 80, 120],
+    data: { url: d.url || './', kind: d.kind || 'message' },
+    requireInteraction: d.kind === 'call'
+  };
+  if (d.kind === 'call') opts.sound = './audio/ring.mp3';
+  e.waitUntil(self.registration.showNotification(title, opts));
+});
+
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf(self.location.origin) === 0 && 'focus' in list[i]) {
+        list[i].postMessage({ t: 'open', url: url });
+        return list[i].focus();
+      }
+    }
+    if (clients.openWindow) return clients.openWindow(url);
   }));
 });
