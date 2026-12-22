@@ -210,7 +210,18 @@ window.I18N = {
   "book_add": "زيد",
   "book_added": "تزاد",
   "book_denied": "ما عطيتيش إذن جهات الاتصال.",
-  "apk_perm": "سمح بالتثبيت لـ T_CHAT من الإعدادات، وعاود كليكي."
+  "apk_perm": "سمح بالتثبيت لـ T_CHAT من الإعدادات، وعاود كليكي.",
+  "book_upload": "ارفع دفتر الاتصال كامل",
+  "book_consent": "أرقام جهات الاتصال ديالك كتتحفظ مشفرة فمشروعك الخاص، بلا أسماء، وتقدر تحيدها من الإعدادات فوقت ما بغيت.",
+  "book_consent_ok": "موافق، ارفع",
+  "book_uploading": "كنرفع…",
+  "book_uploaded": "ترفعو {n} رقم",
+  "book_invite": "دعوة",
+  "book_all_here": "كل الناس اللي عندك فالتليفون راهم فـ T_CHAT.",
+  "row_book": "دفتر الاتصال المرفوع",
+  "book_rows": "{n} رقم",
+  "book_none_uploaded": "ما مرفوع حتى شي حاجة",
+  "book_deleted": "تحيد دفتر الاتصال"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -422,7 +433,18 @@ window.I18N = {
   "book_add": "Ajouter",
   "book_added": "Ajouté",
   "book_denied": "Vous n'avez pas autorisé les contacts.",
-  "apk_perm": "Autorisez l'installation pour T_CHAT dans les réglages, puis réessayez."
+  "apk_perm": "Autorisez l'installation pour T_CHAT dans les réglages, puis réessayez.",
+  "book_upload": "Envoyer tout mon carnet",
+  "book_consent": "Les numéros de vos contacts sont stockés hachés dans votre propre projet, sans noms, et vous pouvez les supprimer depuis les réglages.",
+  "book_consent_ok": "D'accord, envoyer",
+  "book_uploading": "Envoi…",
+  "book_uploaded": "{n} numéros envoyés",
+  "book_invite": "Inviter",
+  "book_all_here": "Tous vos contacts sont déjà sur T_CHAT.",
+  "row_book": "Carnet envoyé",
+  "book_rows": "{n} numéros",
+  "book_none_uploaded": "Rien n'est envoyé",
+  "book_deleted": "Carnet supprimé"
  },
  "en": {
   "tag": "Chat and calls",
@@ -634,6 +656,17 @@ window.I18N = {
   "book_add": "Add",
   "book_added": "Added",
   "book_denied": "Contact permission was not given.",
-  "apk_perm": "Allow installs for T_CHAT in the settings, then tap again."
+  "apk_perm": "Allow installs for T_CHAT in the settings, then tap again.",
+  "book_upload": "Upload my whole address book",
+  "book_consent": "Your contacts' numbers are stored hashed in your own project, without names, and you can delete them from Settings at any time.",
+  "book_consent_ok": "Agree, upload",
+  "book_uploading": "Uploading…",
+  "book_uploaded": "{n} numbers uploaded",
+  "book_invite": "Invite",
+  "book_all_here": "Everyone in your phone is already on T_CHAT.",
+  "row_book": "Uploaded address book",
+  "book_rows": "{n} numbers",
+  "book_none_uploaded": "Nothing uploaded",
+  "book_deleted": "Address book deleted"
  }
 };
