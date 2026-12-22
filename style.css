@@ -115,6 +115,10 @@ input,button{font-family:inherit}
 }
 .hintline{color:#ef5b46;font-size:13px;min-height:18px;margin:2px 0 10px;text-align:center}
 
+/* ---------- optimistic send ---------- */
+.bubble.pending{opacity:.62}
+.bubble.failed{box-shadow:inset 0 0 0 1px #ef5b46}
+
 /* ---------- password eye ---------- */
 .pwbox{position:relative}
 .pwbox input{padding-inline-end:46px}
