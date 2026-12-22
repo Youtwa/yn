@@ -1337,6 +1337,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   function showLocal() {
     var lv = $('#local-video');
     if (!lv || !localStream) return;
+    $('#call').classList.add('live');
     if (lv.srcObject !== localStream) lv.srcObject = localStream;
     lv.classList.toggle('rear', !camFront);
     lv.play().catch(function () {});
