@@ -195,7 +195,12 @@ window.I18N = {
   "notif_unsupported": "ما مدعوماش",
   "notif_no_push": "ما كاينش دعم",
   "notif_subscribed": "مفعّلة · هاد الجهاز مشترك",
-  "notif_need_sub": "مفعّلة · هاد الجهاز ماشي مشترك"
+  "notif_need_sub": "مفعّلة · هاد الجهاز ماشي مشترك",
+  "del_title": "حذف جهة الاتصال",
+  "del_hint": "غادي يتحيد من اللائحة ديالك. الرسائل اللي بيناتكم ما كيتمسحوش من عندو، وحسابو ما كيتمسحش.",
+  "del_yes": "حذف",
+  "del_done": "تحيد من اللائحة",
+  "del_fail": "ما قدرتش نحيّدو. عاود."
  },
  "fr": {
   "tag": "Chat et appels",
@@ -392,7 +397,12 @@ window.I18N = {
   "notif_unsupported": "Non pris en charge",
   "notif_no_push": "Non pris en charge",
   "notif_subscribed": "Activées · cet appareil est abonné",
-  "notif_need_sub": "Activées · cet appareil n'est pas abonné"
+  "notif_need_sub": "Activées · cet appareil n'est pas abonné",
+  "del_title": "Supprimer le contact",
+  "del_hint": "Il disparaît de votre liste. Vos messages ne sont pas supprimés chez lui, et son compte reste.",
+  "del_yes": "Supprimer",
+  "del_done": "Contact supprimé",
+  "del_fail": "Suppression impossible. Réessayez."
  },
  "en": {
   "tag": "Chat and calls",
@@ -589,6 +599,11 @@ window.I18N = {
   "notif_unsupported": "Not supported",
   "notif_no_push": "Not supported",
   "notif_subscribed": "On · this device is subscribed",
-  "notif_need_sub": "On · this device is not subscribed"
+  "notif_need_sub": "On · this device is not subscribed",
+  "del_title": "Delete contact",
+  "del_hint": "He disappears from your list. Your messages are not deleted on his side, and his account stays.",
+  "del_yes": "Delete",
+  "del_done": "Contact deleted",
+  "del_fail": "Could not delete. Try again."
  }
 };
