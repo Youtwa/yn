@@ -762,6 +762,276 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       toast(t('lang_saved'), 1400);
     };
   });
+  // ---------------- group call (mesh, up to 4) ----------------
+  var ROOM_MAX = 4;
+  var roomId = null, roomChan = null, roomStream = null, roomPcs = {}, roomNames = {}, roomCam = true, roomMic = true;
+
+  function roomNorm(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
+  function roomLink(id) { return location.origin + location.pathname + '#room=' + id; }
+
+  function roomTile(uid, name) {
+    var grid = document.getElementById('room-grid');
+    var el = document.getElementById('tile-' + uid);
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'tile';
+    el.id = 'tile-' + uid;
+    el.innerHTML = '<video autoplay playsinline' + (uid === me.id ? ' muted' : '') + '></video><span class="tname">' + esc(name || '—') + '</span>';
+    grid.appendChild(el);
+    layoutRoom();
+    return el;
+  }
+  function layoutRoom() {
+    var grid = document.getElementById('room-grid');
+    if (!grid) return;
+    var n = grid.children.length;
+    grid.className = 'room-grid' + (n === 2 ? ' n2' : n === 3 ? ' n3' : n >= 4 ? ' n4' : '');
+  }
+  function roomMsg(txt) { var el = document.getElementById('room-msg'); if (el) el.textContent = txt || ''; }
+
+  async function roomMedia(withCam) {
+    if (roomStream) return roomStream;
+    var want = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: withCam ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } } : false };
+    try { roomStream = await navigator.mediaDevices.getUserMedia(want); }
+    catch (e) {
+      try { roomStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); roomCam = false; }
+      catch (e2) { throw e2; }
+    }
+    return roomStream;
+  }
+
+  function roomPeer(uid) {
+    if (roomPcs[uid]) return roomPcs[uid];
+    var pc2 = new RTCPeerConnection(ICE);
+    roomPcs[uid] = pc2;
+    roomStream.getTracks().forEach(function (tr) { pc2.addTrack(tr, roomStream); });
+    pc2.onicecandidate = function (e) {
+      if (e.candidate) roomSend({ t: 'cand', to: uid, c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate });
+    };
+    pc2.ontrack = function (e) {
+      var st = e.streams && e.streams[0];
+      if (!st) return;
+      var el = roomTile(uid, roomNames[uid] || '—');
+      var v = el.querySelector('video');
+      if (v.srcObject !== st) v.srcObject = st;
+      v.play().catch(function () {});
+    };
+    pc2.onconnectionstatechange = function () {
+      if (pc2.connectionState === 'failed') { roomMsg(t('grp_weak')); }
+      if (pc2.connectionState === 'connected') { roomMsg(''); }
+    };
+    return pc2;
+  }
+
+  function roomSend(obj) {
+    if (!roomChan) return;
+    obj.from = me.id;
+    roomChan.send({ type: 'broadcast', event: 'rsig', payload: obj });
+  }
+
+  async function roomOffer(uid) {
+    var pc2 = roomPeer(uid);
+    var offer = await pc2.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+    await pc2.setLocalDescription(offer);
+    roomSend({ t: 'offer', to: uid, sdp: pc2.localDescription });
+  }
+
+  async function roomOnSignal(p) {
+    if (!p || !roomId || p.from === me.id) return;
+    if (p.to && p.to !== me.id) return;
+    try {
+      if (p.t === 'offer') {
+        var pc2 = roomPeer(p.from);
+        await pc2.setRemoteDescription(new RTCSessionDescription(p.sdp));
+        var ans = await pc2.createAnswer();
+        await pc2.setLocalDescription(ans);
+        roomSend({ t: 'answer', to: p.from, sdp: pc2.localDescription });
+      } else if (p.t === 'answer') {
+        var pc3 = roomPcs[p.from];
+        if (pc3 && pc3.signalingState !== 'stable') await pc3.setRemoteDescription(new RTCSessionDescription(p.sdp));
+      } else if (p.t === 'cand') {
+        var pc4 = roomPcs[p.from];
+        if (pc4 && pc4.remoteDescription) { try { await pc4.addIceCandidate(p.c); } catch (e) {} }
+      } else if (p.t === 'bye') {
+        roomDrop(p.from);
+      }
+    } catch (e) {}
+  }
+
+  function roomDrop(uid) {
+    if (roomPcs[uid]) { try { roomPcs[uid].close(); } catch (e) {} delete roomPcs[uid]; }
+    var el = document.getElementById('tile-' + uid);
+    if (el) el.remove();
+    layoutRoom();
+  }
+
+  function roomSyncMembers() {
+    if (!roomChan) return;
+    var st = roomChan.presenceState ? roomChan.presenceState() : {};
+    var seen = {};
+    Object.keys(st).forEach(function (k) {
+      (st[k] || []).forEach(function (p2) {
+        if (!p2 || !p2.uid) return;
+        seen[p2.uid] = p2.name || '—';
+      });
+    });
+    roomNames = seen;
+    var ids = Object.keys(seen);
+    var others = ids.filter(function (x) { return x !== me.id; });
+    if (ids.length > ROOM_MAX) { roomMsg(t('grp_full')); }
+    others.forEach(function (uid) {
+      roomTile(uid, seen[uid]);
+      if (roomStream && !roomPcs[uid] && me.id < uid) roomOffer(uid);
+    });
+    Object.keys(roomPcs).forEach(function (uid) { if (!seen[uid]) roomDrop(uid); });
+    layoutRoom();
+  }
+
+  async function openRoom(id) {
+    if (!me) return;
+    id = roomNorm(id);
+    if (!id) return;
+    roomId = id;
+    roomMsg('');
+    var box = document.getElementById('room');
+    box.hidden = false;
+    document.getElementById('room-code').textContent = id;
+    document.getElementById('room-grid').innerHTML = '';
+    try { await roomMedia(roomCam); }
+    catch (e) { box.hidden = true; roomId = null; toast(t('toast_mic_perm')); return; }
+    var mine = roomTile(me.id, me.name);
+    var mv = mine.querySelector('video');
+    mv.srcObject = roomStream;
+    mv.play().catch(function () {});
+    if (roomChan) { try { sb.removeChannel(roomChan); } catch (e) {} roomChan = null; }
+    roomChan = sb.channel('room-' + id, { config: { broadcast: { self: false }, presence: { key: me.id } } });
+    roomChan.on('broadcast', { event: 'rsig' }, function (m) { roomOnSignal(m.payload); });
+    roomChan.on('presence', { event: 'sync' }, function () { roomSyncMembers(); });
+    roomChan.on('presence', { event: 'leave' }, function () { setTimeout(roomSyncMembers, 300); });
+    roomChan.subscribe(function (st) {
+      if (st === 'SUBSCRIBED') {
+        try { roomChan.track({ uid: me.id, name: me.name }); } catch (e) {}
+        roomSyncMembers();
+      }
+    });
+    roomMic = true; roomCam = roomStream.getVideoTracks().length > 0;
+    paintRoomBtns();
+    if (history.replaceState) history.replaceState(null, '', location.pathname + '#room=' + id);
+  }
+
+  function paintRoomBtns() {
+    var m = document.getElementById('room-mic'), c = document.getElementById('room-cam');
+    if (m) m.classList.toggle('off', !roomMic);
+    if (c) c.classList.toggle('off', !roomCam);
+  }
+
+  function leaveRoom(silent) {
+    if (roomChan) {
+      try { roomSend({ t: 'bye' }); } catch (e) {}
+      try { sb.removeChannel(roomChan); } catch (e) {}
+      roomChan = null;
+    }
+    Object.keys(roomPcs).forEach(function (k) { roomDrop(k); });
+    if (roomStream) { roomStream.getTracks().forEach(function (tr) { tr.stop(); }); roomStream = null; }
+    var box = document.getElementById('room');
+    if (box) box.hidden = true;
+    var grid = document.getElementById('room-grid');
+    if (grid) grid.innerHTML = '';
+    roomId = null;
+    if (history.replaceState) history.replaceState(null, '', location.pathname);
+    if (!silent) toast(t('grp_left'), 1400);
+  }
+
+  var grpNew = document.getElementById('grp-new');
+  if (grpNew) grpNew.onclick = function () {
+    var id = '';
+    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var rnd = crypto.getRandomValues(new Uint8Array(6));
+    for (var i = 0; i < 6; i++) id += abc[rnd[i] % 32];
+    openRoom(id);
+  };
+  var grpJoin = document.getElementById('grp-join');
+  if (grpJoin) grpJoin.onclick = function () {
+    document.getElementById('grp-msg').textContent = '';
+    document.getElementById('grp-code').value = '';
+    document.getElementById('grp-sheet').hidden = false;
+  };
+  var grpClose = document.getElementById('grp-close');
+  if (grpClose) grpClose.onclick = function () { document.getElementById('grp-sheet').hidden = true; };
+  var grpGo = document.getElementById('grp-go');
+  if (grpGo) grpGo.onclick = function () {
+    var code = roomNorm(document.getElementById('grp-code').value);
+    if (code.length < 4) { document.getElementById('grp-msg').textContent = t('grp_bad_code'); return; }
+    document.getElementById('grp-sheet').hidden = true;
+    openRoom(code);
+  };
+  var roomShare = document.getElementById('room-share');
+  if (roomShare) roomShare.onclick = async function () {
+    var link = roomLink(roomId);
+    var text = 'دخل معايا فمكالمة جماعية فـ T_CHAT: ' + link;
+    try {
+      if (navigator.share) await navigator.share({ text: text });
+      else { await navigator.clipboard.writeText(text); toast(t('toast_invite_copied'), 1400); }
+    } catch (e) {}
+  };
+  var roomLeave = document.getElementById('room-leave');
+  if (roomLeave) roomLeave.onclick = function () { leaveRoom(false); };
+  var roomMicBtn = document.getElementById('room-mic');
+  if (roomMicBtn) roomMicBtn.onclick = function () {
+    if (!roomStream) return;
+    roomMic = !roomMic;
+    roomStream.getAudioTracks().forEach(function (tr) { tr.enabled = roomMic; });
+    paintRoomBtns();
+  };
+  var roomCamBtn = document.getElementById('room-cam');
+  if (roomCamBtn) roomCamBtn.onclick = async function () {
+    if (!roomStream) return;
+    var vids = roomStream.getVideoTracks();
+    if (vids.length) {
+      vids.forEach(function (tr) { tr.enabled = !roomCam; });
+      roomCam = !roomCam;
+      paintRoomBtns();
+      return;
+    }
+    try {
+      var ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      var nt = ns.getVideoTracks()[0];
+      roomStream.addTrack(nt);
+      Object.keys(roomPcs).forEach(function (uid) {
+        var sender = roomPcs[uid].getSenders().filter(function (sd) { return sd.track && sd.track.kind === 'video'; })[0];
+        if (sender) sender.replaceTrack(nt); else roomPcs[uid].addTrack(nt, roomStream);
+      });
+      var mine = document.getElementById('tile-' + me.id);
+      if (mine) { var mv = mine.querySelector('video'); mv.srcObject = roomStream; mv.play().catch(function () {}); }
+      roomCam = true;
+      paintRoomBtns();
+    } catch (e) { toast(t('toast_cam_perm')); }
+  };
+  var roomFlipBtn = document.getElementById('room-flip');
+  if (roomFlipBtn) roomFlipBtn.onclick = async function () {
+    if (!roomStream) return;
+    var cur = roomStream.getVideoTracks()[0];
+    if (!cur) return;
+    var s2 = cur.getSettings ? cur.getSettings() : {};
+    var next = s2.facingMode === 'environment' ? 'user' : 'environment';
+    try {
+      var ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: next } });
+      var nt = ns.getVideoTracks()[0];
+      Object.keys(roomPcs).forEach(function (uid) {
+        var sender = roomPcs[uid].getSenders().filter(function (sd) { return sd.track && sd.track.kind === 'video'; })[0];
+        if (sender) sender.replaceTrack(nt);
+      });
+      roomStream.removeTrack(cur); cur.stop(); roomStream.addTrack(nt);
+      var mine = document.getElementById('tile-' + me.id);
+      if (mine) { var mv = mine.querySelector('video'); mv.srcObject = roomStream; mv.play().catch(function () {}); }
+    } catch (e) {}
+  };
+  window.addEventListener('hashchange', function () {
+    var m = /#room=([A-Za-z0-9]+)/.exec(location.hash || '');
+    if (m && me && roomNorm(m[1]) !== roomId) openRoom(m[1]);
+    if (!m && roomId) leaveRoom(true);
+  });
+
   // ---------------- in-app update ----------------
   var updateReady = false;
   function apkVersion() {
@@ -1324,7 +1594,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 66;
+  var APP_V = 67;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
@@ -1918,7 +2188,12 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       sb.auth.getSession().catch(function () { return { data: null }; }),
       new Promise(function (res) { setTimeout(function () { res({ data: null }); }, 4000); })
     ]);
-    if (s.data && s.data.session) { await enter(s.data.session.user); openFromLink(); }
+    if (s.data && s.data.session) {
+      await enter(s.data.session.user);
+      openFromLink();
+      var rm = /#room=([A-Za-z0-9]+)/.exec(location.hash || '');
+      if (rm) openRoom(rm[1]);
+    }
     else showAuth('login');
     if ('serviceWorker' in navigator) {
       var reloaded = false;
