@@ -1121,6 +1121,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   var remoteSet = false, isCaller = false, callState = 'idle', callStartTs = 0;
   var callStart = 0, timerInt = null, ringCtx = null, ringInt = null, retryInt = null, retryCount = 0;
   var wakeLock = null;
+  var videoMode = false, camFront = true;
 
   function setDot(on) {
     var d = document.getElementById('sig');
@@ -1248,9 +1249,24 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var p = new RTCPeerConnection(ICE);
     p.onicecandidate = function (e) { if (e.candidate) send({ t: 'cand', c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
     p.ontrack = function (e) {
-      var audio = $('#remote');
-      if (audio.srcObject !== e.streams[0]) audio.srcObject = e.streams[0];
-      audio.play().catch(function () {});
+      var st = e.streams && e.streams[0];
+      if (!st) return;
+      var rv = $('#remote-video');
+      if (e.track.kind === 'video') {
+        videoMode = true;
+        $('#call').classList.add('video');
+        if (rv.srcObject !== st) rv.srcObject = st;
+        rv.play().catch(function () {});
+        return;
+      }
+      if (videoMode) {
+        if (rv.srcObject !== st) rv.srcObject = st;
+        rv.play().catch(function () {});
+      } else {
+        var audio = $('#remote');
+        if (audio.srcObject !== st) audio.srcObject = st;
+        audio.play().catch(function () {});
+      }
     };
     p.onconnectionstatechange = function () {
       if (p.connectionState === 'connected') { if (callState !== 'active') startActive(); }
@@ -1262,18 +1278,68 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   async function getMic() {
     return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   }
+  async function getMedia(video) {
+    if (!video) return await getMic();
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: { facingMode: camFront ? 'user' : 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
+      });
+    } catch (e) {
+      return await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    }
+  }
+  function showLocal() {
+    var lv = $('#local-video');
+    if (!lv || !localStream) return;
+    if (lv.srcObject !== localStream) lv.srcObject = localStream;
+    lv.classList.toggle('rear', !camFront);
+    lv.play().catch(function () {});
+  }
+  async function flipCam() {
+    if (!videoMode || !localStream || !pc) return;
+    camFront = !camFront;
+    var nt = null;
+    try {
+      var ns = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: camFront ? 'user' : 'environment' } });
+      nt = ns.getVideoTracks()[0];
+    } catch (e) {
+      try {
+        var all = await navigator.mediaDevices.enumerateDevices();
+        var cams = all.filter(function (d) { return d.kind === 'videoinput'; });
+        var cur = localStream.getVideoTracks()[0];
+        var curId = cur && cur.getSettings ? cur.getSettings().deviceId : '';
+        var next = cams.filter(function (c) { return c.deviceId !== curId; })[0] || cams[0];
+        if (next) {
+          var ns2 = await navigator.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: next.deviceId } } });
+          nt = ns2.getVideoTracks()[0];
+        }
+      } catch (e2) {}
+    }
+    if (!nt) { camFront = !camFront; return; }
+    try {
+      var sender = pc.getSenders().filter(function (sd) { return sd.track && sd.track.kind === 'video'; })[0];
+      if (sender) await sender.replaceTrack(nt);
+      var oldT = localStream.getVideoTracks()[0];
+      if (oldT) { try { localStream.removeTrack(oldT); oldT.stop(); } catch (e) {} }
+      localStream.addTrack(nt);
+      showLocal();
+    } catch (e) {}
+  }
 
-  async function startCall() {
+  async function startCall(video) {
     if (callState !== 'idle' || !peer) return;
+    videoMode = !!video;
     var joined = await ensureSignalRetry();
-    if (!joined) { toast(t('toast_signal_fail')); return; }
+    if (!joined) { videoMode = false; toast(t('toast_signal_fail')); return; }
     isCaller = true; callState = 'calling'; callStartTs = Date.now();
     showCallUI('outgoing');
-    try { localStream = await getMic(); }
-    catch (e) { endCall(true); toast(t('toast_mic_perm')); return; }
+    try { localStream = await getMedia(videoMode); }
+    catch (e) { videoMode = false; endCall(true); toast(t(video ? 'toast_cam_perm' : 'toast_mic_perm')); return; }
+    if (videoMode) showLocal();
     pc = newPC();
     localStream.getTracks().forEach(function (t) { pc.addTrack(t, localStream); });
-    var offer = await pc.createOffer({ offerToReceiveAudio: true });
+    var offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: videoMode });
     await pc.setLocalDescription(offer);
     send({ t: 'offer', sdp: pc.localDescription });
     pushNotify(peer.id, 'call');
@@ -1294,8 +1360,9 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     callState = 'connecting';
     showCallUI('active');
     setStatus('كنتصلو…');
-    try { localStream = await getMic(); }
-    catch (e) { send({ t: 'bye' }); endCall(true); toast(t('toast_mic_perm')); return; }
+    try { localStream = await getMedia(videoMode); }
+    catch (e) { send({ t: 'bye' }); endCall(true); toast(t(videoMode ? 'toast_cam_perm' : 'toast_mic_perm')); return; }
+    if (videoMode) showLocal();
     pc = newPC();
     localStream.getTracks().forEach(function (t) { pc.addTrack(t, localStream); });
     await pc.setRemoteDescription(new RTCSessionDescription(pendingOffer));
@@ -1326,6 +1393,11 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     if (localStream) { localStream.getTracks().forEach(function (t) { t.stop(); }); localStream = null; }
     var audio = $('#remote');
     audio.srcObject = null;
+    var rv = $('#remote-video'), lv = $('#local-video');
+    if (rv) { try { rv.srcObject = null; } catch (e) {} }
+    if (lv) { try { lv.srcObject = null; } catch (e) {} }
+    $('#call').classList.remove('video');
+    videoMode = false; camFront = true;
     pendingOffer = null; pendingCands = []; remoteSet = false; isCaller = false;
     if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
     $('#call').hidden = true;
@@ -1355,6 +1427,8 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
         if (callState === 'incoming' || callState === 'connecting' || callState === 'active') return;
         if (callState !== 'idle') { send({ t: 'busy' }); return; }
         pendingOffer = p.sdp;
+        var sdpTxt = (p.sdp && p.sdp.sdp) ? p.sdp.sdp : '';
+        videoMode = sdpTxt.indexOf('m=video') > -1;
         callState = 'incoming';
         showCallUI('incoming');
         startRing();
@@ -1394,23 +1468,28 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     phone: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg>',
     x: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     mic: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="12.5" height="12" rx="3"/><path d="M15 10.5l5.2-3.1a.7.7 0 0 1 1.1.6v8a.7.7 0 0 1-1.1.6L15 13.5z"/></svg>',
+    flip: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><path d="M9.5 13.5a3 3 0 0 1 5 0M14.5 13.5a3 3 0 0 1-5 0"/></svg>',
     micoff: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/></svg>'
   };
 
   function showCallUI(mode) {
-    $('#call').hidden = false;
+    var box = $('#call');
+    box.hidden = false;
+    box.classList.toggle('video', !!videoMode);
     $('#call-name').textContent = peer ? peer.name : '';
     var acts = $('#call-actions');
     acts.innerHTML = '';
     if (mode === 'incoming') {
-      setStatus('كيتصل بيك…');
-      acts.appendChild(btn('green', ICONS.phone, acceptCall));
+      setStatus(videoMode ? 'مكالمة فيديو داخلة…' : 'كيتصل بيك…');
+      acts.appendChild(btn('green', videoMode ? ICONS.cam : ICONS.phone, acceptCall));
       acts.appendChild(btn('red', ICONS.x, rejectCall));
     } else if (mode === 'outgoing') {
-      setStatus('كنتصل…');
+      setStatus(videoMode ? 'كنتصل بالفيديو…' : 'كنتصل…');
       acts.appendChild(btn('red', ICONS.x, hangup));
     } else {
       acts.appendChild(btn('gray', ICONS.mic, toggleMute));
+      if (videoMode) acts.appendChild(btn('gray', ICONS.flip, flipCam));
       acts.appendChild(btn('red', ICONS.x, hangup));
     }
   }
@@ -1535,7 +1614,9 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   }
 
-  $('#call-btn').onclick = startCall;
+  $('#call-btn').onclick = function () { startCall(false); };
+  var _vb = $('#vcall-btn');
+  if (_vb) _vb.onclick = function () { startCall(true); };
 
   // ---------------- boot ----------------
   function applyName() {
