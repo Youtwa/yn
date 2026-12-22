@@ -1323,6 +1323,11 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var apkHere = apkVersion();
     if (apkRemote > apkHere && j.apkUrl && hasApkBridge()) {
       updateReady = true;
+      if (silent) {
+        // never start an install without a tap; just make the row shout
+        setUpdateVal(t('update_ready'), true);
+        return true;
+      }
       setUpdateVal(t('update_applying'), true);
       try {
         var ir = window.TwajrApp.installApk(j.apkUrl);
@@ -1963,7 +1968,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 85;
+  var APP_V = 86;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
