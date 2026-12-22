@@ -1770,17 +1770,38 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   }
   function threadKey(id) { return 'yn_th_' + id; }
 
-  function renderThreadList(list) {
+  var threadAll = [], threadShown = 0;
+  var THREAD_STEP = 40;
+  function renderThreadList(list, keepScroll) {
     var box = $('#msgs');
+    threadAll = list || [];
+    threadShown = Math.min(THREAD_STEP, threadAll.length);
+    paintThread(keepScroll);
+  }
+  function paintThread(keepScroll) {
+    var box = $('#msgs');
+    var from = Math.max(0, threadAll.length - threadShown);
+    var slice = threadAll.slice(from);
     box.innerHTML = '';
     seen = {};
+    if (from > 0) {
+      var more = document.createElement('button');
+      more.className = 'link moremsgs';
+      more.textContent = t('load_older');
+      more.onclick = function () {
+        threadShown = Math.min(threadAll.length, threadShown + THREAD_STEP);
+        paintThread(true);
+      };
+      box.appendChild(more);
+    }
     var lastDay = '';
-    list.forEach(function (m) {
+    slice.forEach(function (m) {
       var d = dayLabel(m.created_at);
       if (d !== lastDay) { box.appendChild(dayEl(d)); lastDay = d; }
       box.appendChild(bubbleEl(m));
       seen[m.id] = true;
     });
+    if (!keepScroll) scrollBottom();
   }
 
   async function loadMessages() {
@@ -2099,7 +2120,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 88;
+  var APP_V = 89;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
