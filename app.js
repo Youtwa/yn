@@ -178,6 +178,9 @@
         else { au.pause(); vb.textContent = '\u25B6'; }
       };
       au.onended = function () { vb.textContent = '\u25B6'; };
+      au.onloadedmetadata = function () {
+        if (isFinite(au.duration) && au.duration > 0) vd.textContent = fmtDur(Math.round(au.duration));
+      };
       au.onerror = function () { vd.textContent = 'ما وصلاتش'; };
       wrap.appendChild(vb); wrap.appendChild(vd); wrap.appendChild(au);
       b.appendChild(wrap);
