@@ -15,6 +15,7 @@
   } catch (e) { sb = null; }
 
   var LANG = 'ar';
+  var ADMIN_PHONE = (CFG && CFG.adminPhone) || '212605254861';
   var online = {};
   var peerTyping = 0;
   var typingSentAt = 0;
@@ -239,7 +240,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var user = r.data.user;
     if (!user) { $('#auth-err').textContent = t('toast_signup_fail'); return; }
     var inv = rand(8);
-    await sb.from('people').upsert({ id: user.id, name: name, phone: phone, invite_code: inv });
+    await sb.from('people').upsert({ id: user.id, name: name, phone: phone, invite_code: inv, about: JSON.stringify({ state: 'active' }) });
     if (code) await joinByCode(code, user.id);
     await enter(user);
   };
@@ -249,6 +250,24 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     if (r.error || !r.data) { toast(t('toast_invite_bad')); return; }
     var other = r.data.id;
     await sb.from('contacts').upsert([{ owner: myId, contact: other }, { owner: other, contact: myId }]);
+  }
+
+  function isAdmin() { return !!(me && me.phone && digits(me.phone) === digits(ADMIN_PHONE)); }
+  function showPending(name) {
+    $('#auth').hidden = true;
+    $('#screen-contacts').hidden = true;
+    $('#screen-chat').hidden = true;
+    var ps = document.getElementById('pending-screen');
+    if (ps) ps.hidden = false;
+    var el = document.getElementById('pending-name');
+    if (el) el.textContent = name || '';
+  }
+  async function checkApproved() {
+    if (!me) return;
+    var r = await sb.from('people').select('about').eq('id', me.id).maybeSingle();
+    var st = parseAbout(r.data && r.data.about).state || 'active';
+    if (st !== 'pending') { location.reload(); }
+    else { var el = document.getElementById('pending-msg'); if (el) el.textContent = t('pending_wait'); }
   }
 
   async function enter(user) {
@@ -578,6 +597,8 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     setT('val-name', me.name || '—');
     setT('val-phone', me.phone ? ('+' + digits(me.phone)) : '—');
     setT('val-invite', me.invite || '—');
+    var ra = document.getElementById('row-admin');
+    if (ra) ra.hidden = !isAdmin();
     var ab = parseAbout(me.about);
     setT('val-ring', soundName('ring', ab.ring || 'ring-01'));
     setT('val-tone', soundName('tone', ab.tone || 'tone-01'));
@@ -693,6 +714,49 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   document.getElementById('row-ring').onclick = function () { openSoundSheet('ring'); };
   document.getElementById('row-tone').onclick = function () { openSoundSheet('tone'); };
   document.getElementById('sound-close').onclick = function () { document.getElementById('sound-sheet').hidden = true; };
+  async function openAdmin() {
+    var box = document.getElementById('admin-list');
+    box.innerHTML = '<div class="shint">' + esc(t('admin_loading')) + '</div>';
+    document.getElementById('admin-sheet').hidden = false;
+    try {
+      var r = await fetch(CFG.url + '/functions/v1/yn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CFG.key, 'apikey': CFG.key },
+        body: JSON.stringify({ action: 'pending_list', adminPhone: digits(me.phone) })
+      });
+      var d = await r.json();
+      box.innerHTML = '';
+      var list = (d && d.pending) || [];
+      if (!list.length) { box.innerHTML = '<div class="shint">' + esc(t('admin_empty')) + '</div>'; return; }
+      list.forEach(function (u) {
+        var row = document.createElement('div');
+        row.className = 'srow snd';
+        row.innerHTML = '<span class="slabel2">' + esc(u.name || '') + '<br><small style="color:#8b9c94">' + esc(u.phone || '') + '</small></span>' +
+          '<button class="pp" aria-label="approve">✓</button>';
+        row.querySelector('.pp').onclick = async function (ev) {
+          ev.stopPropagation();
+          row.querySelector('.pp').textContent = '…';
+          var rr = await fetch(CFG.url + '/functions/v1/yn', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CFG.key, 'apikey': CFG.key },
+            body: JSON.stringify({ action: 'approve', phone: u.phone, adminPhone: digits(me.phone) })
+          });
+          var dd = await rr.json();
+          if (dd && dd.ok) {
+            row.innerHTML = '<span class="slabel2">' + esc(u.name || '') + '<br><small style="color:#8b9c94">' + esc(t('admin_approved')) + '</small></span>' +
+              '<span class="sval" style="font-size:16px;color:#2ee08a;direction:ltr">' + esc(dd.code || '') + '</span>';
+          } else {
+            row.querySelector('.pp').textContent = '✗';
+          }
+        };
+        box.appendChild(row);
+      });
+    } catch (e) { box.innerHTML = '<div class="shint">' + esc(t('admin_fail')) + '</div>'; }
+  }
+  var rowAdmin = document.getElementById('row-admin');
+  if (rowAdmin) rowAdmin.onclick = openAdmin;
+  var adminClose = document.getElementById('admin-close');
+  if (adminClose) adminClose.onclick = function () { document.getElementById('admin-sheet').hidden = true; };
   document.getElementById('row-lang').onclick = function () { document.getElementById('lang-sheet').hidden = false; };
   document.getElementById('lang-close').onclick = function () { document.getElementById('lang-sheet').hidden = true; };
   ['ar', 'fr', 'en'].forEach(function (code) {
