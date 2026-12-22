@@ -131,7 +131,9 @@ window.I18N = {
   "last_seen": "آخر ظهور {t}",
   "last_seen_today": "آخر ظهور اليوم {t}",
   "last_seen_yesterday": "آخر ظهور أمس {t}",
-  "typing": "يكتب الآن…"
+  "typing": "يكتب الآن…",
+  "add_invite_hint": "صيفط ليه رابط الدعوة من تحت.",
+  "toast_add_fail": "ما تصاوبش الاتصال. عاود."
  },
  "fr": {
   "tag": "Chat et appels",
@@ -264,7 +266,9 @@ window.I18N = {
   "last_seen": "Vu {t}",
   "last_seen_today": "Vu aujourd'hui {t}",
   "last_seen_yesterday": "Vu hier {t}",
-  "typing": "écrit…"
+  "typing": "écrit…",
+  "add_invite_hint": "Envoyez-lui le lien d'invitation ci-dessous.",
+  "toast_add_fail": "Contact non ajouté. Réessayez."
  },
  "en": {
   "tag": "Chat and calls",
@@ -397,6 +401,8 @@ window.I18N = {
   "last_seen": "Last seen {t}",
   "last_seen_today": "Last seen today {t}",
   "last_seen_yesterday": "Last seen yesterday {t}",
-  "typing": "typing…"
+  "typing": "typing…",
+  "add_invite_hint": "Send them the invite link below.",
+  "toast_add_fail": "Contact not added. Try again."
  }
 };
