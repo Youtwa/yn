@@ -159,30 +159,47 @@
     var b = document.createElement('div');
     b.className = 'bubble';
     if (m.kind === 'voice' && m.photo_path) {
+      var vinfo = parseVoice(m.body);
       var wrap = document.createElement('span');
       wrap.className = 'voice';
       var vb = document.createElement('button');
-      vb.type = 'button';
-      vb.className = 'vbtn';
-      vb.textContent = '\u25B6';
+      vb.type = 'button'; vb.className = 'vbtn'; vb.textContent = '\u25B6';
+      var wave = document.createElement('span');
+      wave.className = 'wave';
+      var bars = [];
+      var wn = 32;
+      var peaks = vinfo.peaks || [];
+      for (var wi = 0; wi < wn; wi++) {
+        var bar = document.createElement('i');
+        bar.className = 'wbar';
+        var hh = peaks.length ? peaks[Math.min(peaks.length - 1, Math.floor(wi * peaks.length / wn))] : 0.35;
+        bar.style.height = Math.max(3, Math.round(3 + hh * 21)) + 'px';
+        wave.appendChild(bar); bars.push(bar);
+      }
       var vd = document.createElement('span');
       vd.className = 'vdur';
-      var secs = parseInt(m.body || '0', 10) || 0;
-      vd.textContent = fmtDur(secs);
+      vd.textContent = fmtDur(vinfo.dur);
       var au = document.createElement('audio');
-      au.preload = 'metadata';
-      au.style.display = 'none';
+      au.preload = 'metadata'; au.style.display = 'none';
+      function paint(p) {
+        var k = Math.round(p * bars.length);
+        for (var bi = 0; bi < bars.length; bi++) bars[bi].className = 'wbar' + (bi < k ? ' on' : '');
+      }
       vb.onclick = function (ev) {
         ev.stopPropagation();
         if (au.paused) { au.play().catch(function () {}); vb.textContent = '\u275A\u275A'; }
         else { au.pause(); vb.textContent = '\u25B6'; }
       };
-      au.onended = function () { vb.textContent = '\u25B6'; };
+      au.onended = function () { vb.textContent = '\u25B6'; paint(0); };
+      au.onpause = function () { vb.textContent = '\u25B6'; };
+      au.onplay = function () { vb.textContent = '\u275A\u275A'; };
       au.onloadedmetadata = function () {
         if (isFinite(au.duration) && au.duration > 0) vd.textContent = fmtDur(Math.round(au.duration));
       };
-      au.onerror = function () { vd.textContent = 'ما وصلاتش'; };
-      wrap.appendChild(vb); wrap.appendChild(vd); wrap.appendChild(au);
+      au.ontimeupdate = function () {
+        if (au.duration && isFinite(au.duration)) paint(au.currentTime / au.duration);
+      };
+      wrap.appendChild(vb); wrap.appendChild(wave); wrap.appendChild(vd); wrap.appendChild(au);
       b.appendChild(wrap);
       loadPhoto(m.photo_path, null, au);
     }
@@ -694,6 +711,35 @@
 
 
   // ---------------- voice messages ----------------
+
+  function parseVoice(body) {
+    var s = String(body || '');
+    var i = s.indexOf('|');
+    if (i < 0) return { dur: parseInt(s, 10) || 0, peaks: null };
+    var dur = parseInt(s.slice(0, i), 10) || 0;
+    var peaks = s.slice(i + 1).split(',').map(function (x) { return parseFloat(x) || 0; });
+    return { dur: dur, peaks: peaks.length ? peaks : null };
+  }
+  async function peaksOf(blob, n) {
+    try {
+      var ac = new (window.AudioContext || window.webkitAudioContext)();
+      var buf = await ac.decodeAudioData(await blob.arrayBuffer());
+      var ch = buf.getChannelData(0);
+      var step = Math.floor(ch.length / n) || 1;
+      var out = [];
+      for (var i = 0; i < n; i++) {
+        var start = i * step, max = 0;
+        for (var j = start; j < start + step && j < ch.length; j += 8) {
+          var v = Math.abs(ch[j]);
+          if (v > max) max = v;
+        }
+        out.push(Math.round(Math.min(1, max) * 100) / 100);
+      }
+      try { ac.close(); } catch (e) {}
+      return out;
+    } catch (e) { return null; }
+  }
+
   var rec = null, recChunks = [], recStart = 0, recTimer = null, recStream = null;
 
   function fmtDur(s) {
@@ -754,7 +800,9 @@
       var path = me.id + '/voice-' + Date.now() + '.webm';
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: blob.type || 'audio/webm' });
       if (up.error) { toast('ما تصيفطاتش'); return; }
-      var r = await sb.from('messages').insert({ sender: me.id, kind: 'voice', photo_path: path, body: String(dur) })
+      var peaks = await peaksOf(blob, 32);
+      var vbody = String(dur) + (peaks ? '|' + peaks.join(',') : '');
+      var r = await sb.from('messages').insert({ sender: me.id, kind: 'voice', photo_path: path, body: vbody })
         .select('id,sender,kind,body,photo_path,created_at,read_at').single();
       if (r.error) { toast('ما تصيفطاتش'); return; }
       addMessage(r.data, false);
