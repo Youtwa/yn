@@ -242,6 +242,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var inv = rand(8);
     await sb.from('people').upsert({ id: user.id, name: name, phone: phone, invite_code: inv, about: JSON.stringify({ state: 'active' }) });
     if (code) await joinByCode(code, user.id);
+    try { if (!parseAbout(me.about).recovery) await issueRecoveryCode(true); } catch (e) {}
     await enter(user);
   };
 
@@ -822,6 +823,76 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   var rowUpdate = document.getElementById('row-update');
   if (rowUpdate) rowUpdate.onclick = function () { checkUpdate(false); };
 
+  // ---------------- recovery code ----------------
+  function normCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  async function sha256hex(str) {
+    var buf = new TextEncoder().encode(str);
+    var dig = await crypto.subtle.digest('SHA-256', buf);
+    return Array.prototype.map.call(new Uint8Array(dig), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function genCode() {
+    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var rnd = crypto.getRandomValues(new Uint8Array(10));
+    var out = '';
+    for (var i = 0; i < 10; i++) out += abc[rnd[i] % 32];
+    return out.slice(0, 5) + '-' + out.slice(5);
+  }
+  function showCodeSheet(code) {
+    var el = document.getElementById('code-val');
+    if (el) el.textContent = code;
+    var sh = document.getElementById('code-sheet');
+    if (sh) sh.hidden = false;
+  }
+  async function issueRecoveryCode(silent) {
+    var code = genCode();
+    var ok = await saveAbout({ recovery: await sha256hex(normCode(code)) });
+    if (!ok) { if (!silent) toast(t('code_fail'), 1800); return null; }
+    showCodeSheet(code);
+    return code;
+  }
+  var rowCode = document.getElementById('row-code');
+  if (rowCode) rowCode.onclick = function () { issueRecoveryCode(false); };
+  var codeCopy = document.getElementById('code-copy');
+  if (codeCopy) codeCopy.onclick = function () {
+    var v = document.getElementById('code-val').textContent || '';
+    try {
+      navigator.clipboard.writeText(v);
+      toast(t('code_copied'), 1400);
+    } catch (e) {}
+  };
+  var codeClose = document.getElementById('code-close');
+  if (codeClose) codeClose.onclick = function () { document.getElementById('code-sheet').hidden = true; };
+
+  var forgotLink = document.getElementById('forgot-link');
+  if (forgotLink) forgotLink.onclick = function () {
+    document.getElementById('forgot-sheet').hidden = false;
+    document.getElementById('fg-msg').textContent = '';
+  };
+  var fgClose = document.getElementById('fg-close');
+  if (fgClose) fgClose.onclick = function () { document.getElementById('forgot-sheet').hidden = true; };
+  var fgGo = document.getElementById('fg-go');
+  if (fgGo) fgGo.onclick = async function () {
+    var ph = digits(document.getElementById('fg-phone').value);
+    var code = normCode(document.getElementById('fg-code').value);
+    var np = document.getElementById('fg-pass').value;
+    var msg = document.getElementById('fg-msg');
+    msg.style.color = '#ef5b46';
+    if (ph.length < 8) { msg.textContent = t('toast_phone_bad'); return; }
+    if (code.length < 8) { msg.textContent = t('forgot_bad_code'); return; }
+    if (np.length < 6) { msg.textContent = t('forgot_short_pass'); return; }
+    msg.textContent = '…';
+    var r = await edge({ action: 'set_pw', phone: ph, code: code, pass: np });
+    if (r && r.ok) {
+      msg.style.color = '#17b978';
+      msg.textContent = t('forgot_ok');
+      document.getElementById('li-phone').value = ph;
+      document.getElementById('li-pass').value = '';
+      setTimeout(function () { document.getElementById('forgot-sheet').hidden = true; }, 1600);
+    } else {
+      msg.textContent = (r && r.error === 'badcode') ? t('forgot_bad_code') : t('forgot_fail');
+    }
+  };
+
   function privPrefs() {
     var a = parseAbout(me && me.about);
     return { who: a.priv_who === 'me' ? 'me' : 'contacts', ticks: a.priv_ticks === 0 ? 0 : 1, lastseen: a.priv_lastseen === 0 ? 0 : 1 };
@@ -1223,7 +1294,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 63;
+  var APP_V = 64;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
