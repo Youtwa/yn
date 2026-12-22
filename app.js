@@ -1788,7 +1788,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 75;
+  var APP_V = 76;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
@@ -2024,7 +2024,12 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     retryInt = setInterval(function () {
       if (callState !== 'calling' || !pc || !pc.localDescription) { clearInterval(retryInt); retryInt = null; return; }
       retryCount++;
-      if (retryCount > 8) { clearInterval(retryInt); retryInt = null; setStatus('ما كاينش جواب'); return; }
+      if (retryCount > 8) {
+        clearInterval(retryInt); retryInt = null;
+        setStatus('ما كاينش جواب');
+        try { pushNotify(peer.id, 'missed'); } catch (e) {}
+        return;
+      }
       send({ t: 'offer', sdp: pc.localDescription });
     }, 2500);
     keepAwake();
