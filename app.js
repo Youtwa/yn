@@ -391,6 +391,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     if (!c) return;
     document.getElementById('del-sheet').hidden = true;
     pendingDelete = null;
+    if (c.book) { deleteBook(); return; }
     var r = await sb.from('contacts').delete().eq('owner', me.id).eq('contact', c.id);
     if (r.error) { toast(t('del_fail'), 2200); return; }
     contacts = contacts.filter(function (x) { return x.id !== c.id; });
@@ -536,6 +537,130 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       };
     }
   }
+
+  // ---------------- whole address book: upload, match, invite, delete ----------------
+  function bookLocal() {
+    try { return JSON.parse(localStorage.getItem('yn_book') || '{}'); } catch (e) { return {}; }
+  }
+  function bookLocalSet(obj) {
+    try { localStorage.setItem('yn_book', JSON.stringify(obj || {})); } catch (e) {}
+  }
+  function hasWholeBookBridge() {
+    var T = window.TwajrApp;
+    return !!(T && (typeof T.getAllContacts === 'function' || typeof T.readAllContacts === 'function'));
+  }
+  async function readWholeBook() {
+    var T = window.TwajrApp;
+    var fn = (T && T.readAllContacts) ? T.readAllContacts : (T && T.getAllContacts);
+    if (!fn) return { ok: false, error: 'unavailable' };
+    var res;
+    try {
+      res = fn.call(T);
+      if (res && typeof res.then === 'function') res = await res;
+    } catch (e) { return { ok: false, error: 'unavailable' }; }
+    if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { return { ok: false, error: 'unavailable' }; } }
+    if (!res || typeof res !== 'object') return { ok: false, error: 'unavailable' };
+    if (res.ok === false) return { ok: false, error: res.error || 'unavailable' };
+    return { ok: true, contacts: res.contacts || [] };
+  }
+  function inviteText() {
+    return 'حل معايا فـ T_CHAT، تطبيق الدردشة ديالنا: https://youtwa.github.io/yn/';
+  }
+  async function shareInvite(name) {
+    var text = inviteText();
+    try {
+      if (navigator.share) await navigator.share({ text: text });
+      else { await navigator.clipboard.writeText(text); toast(t('toast_invite_copied'), 1600); }
+    } catch (e) {}
+  }
+  function renderInviteList(entries) {
+    var box = document.getElementById('book-invite');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!entries.length) { box.innerHTML = '<p class="shint">' + esc(t('book_all_here')) + '</p>'; return; }
+    entries.slice(0, 200).forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'bookrow';
+      row.innerHTML = '<div><div class="bname">' + esc(e.name || e.phone) + '</div><div class="bnum">+' + esc(e.phone) + '</div></div>';
+      var b = document.createElement('button');
+      b.textContent = t('book_invite');
+      b.onclick = function () { shareInvite(e.name); };
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+  }
+  async function uploadBook() {
+    var msg = document.getElementById('add-msg');
+    var res = await readWholeBook();
+    if (!res.ok) {
+      msg.textContent = res.error === 'denied' ? t('book_denied') : t('book_fail');
+      return;
+    }
+    var nums = entriesToNumbers(res.contacts);
+    if (!nums.length) { msg.textContent = t('book_empty'); return; }
+    msg.textContent = t('book_uploading');
+    var r = await edge({ action: 'book_sync', numbers: nums });
+    if (!r || !r.ok) { msg.textContent = t('book_fail'); return; }
+    var matched = {};
+    (r.matched || []).forEach(function (n) { matched[n] = true; });
+    // local map: canonical number -> name, kept on the phone only
+    var map = {};
+    (res.contacts || []).forEach(function (c) {
+      var raw = (c && (c.number || (c.tel && c.tel[0]))) || '';
+      var cn = canonPhone(raw);
+      if (cn) map[cn] = (c && c.name) || '';
+    });
+    bookLocalSet(map);
+    var notThere = [];
+    Object.keys(map).forEach(function (n) { if (!matched[n]) notThere.push({ phone: n, name: map[n] }); });
+    msg.textContent = '';
+    renderInviteList(notThere);
+    toast(t('book_uploaded', { n: r.stored }), 2600);
+    paintBookRow();
+  }
+  async function deleteBook() {
+    var r = await edge({ action: 'book_delete' });
+    bookLocalSet({});
+    renderInviteList([]);
+    toast(r && r.ok ? t('book_deleted') : t('del_fail'), 2200);
+    paintBookRow();
+  }
+  async function paintBookRow() {
+    var el = document.getElementById('val-book');
+    if (!el) return;
+    var local = bookLocal();
+    var n = Object.keys(local).length;
+    el.textContent = n ? t('book_rows', { n: n }) : t('book_none_uploaded');
+    el.style.color = n ? '#17b978' : '#8b9c94';
+  }
+  var bookAll = document.getElementById('add-book-all');
+  if (bookAll) {
+    if (!hasWholeBookBridge()) { bookAll.hidden = true; }
+    else {
+      bookAll.hidden = false;
+      bookAll.onclick = function () {
+        var consent = document.getElementById('book-consent');
+        var ok = document.getElementById('book-consent-ok');
+        if (localStorage.getItem('yn_book_ok') === '1') { uploadBook(); return; }
+        consent.hidden = false; ok.hidden = false;
+      };
+    }
+  }
+  var bookOk = document.getElementById('book-consent-ok');
+  if (bookOk) bookOk.onclick = function () {
+    localStorage.setItem('yn_book_ok', '1');
+    document.getElementById('book-consent').hidden = true;
+    bookOk.hidden = true;
+    uploadBook();
+  };
+  var rowBook = document.getElementById('row-book');
+  if (rowBook) rowBook.onclick = async function () {
+    var local = bookLocal();
+    if (!Object.keys(local).length) { toast(t('book_none_uploaded'), 2000); return; }
+    document.getElementById('del-name').textContent = t('row_book');
+    document.getElementById('del-sheet').hidden = false;
+    pendingDelete = { book: true };
+  };
 
   $('#add-invite').onclick = async function () {
     var link = location.origin + location.pathname + '?invite=' + (me.invite || '');
@@ -791,6 +916,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var t = document.getElementById('tgl-notif');
     if (t) t.classList.toggle('on', localStorage.getItem('yn_notif') !== '0');
     paintNotifState();
+    paintBookRow();
     fillUpdateRow();
   }
   document.getElementById('pav-wrap').onclick = function () { document.getElementById('avatar-file').click(); };
@@ -1973,7 +2099,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 87;
+  var APP_V = 88;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
