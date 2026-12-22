@@ -283,6 +283,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     }
     showTab('chats');
     paintCachedHome();
+    maybeAskNotifications();
     await loadContacts();
     loadStories();
     subscribeMessages();
@@ -632,6 +633,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     setT('val-tone', soundName('tone', ab.tone || 'tone-01'));
     var t = document.getElementById('tgl-notif');
     if (t) t.classList.toggle('on', localStorage.getItem('yn_notif') !== '0');
+    paintNotifState();
     fillUpdateRow();
   }
   document.getElementById('pav-wrap').onclick = function () { document.getElementById('avatar-file').click(); };
@@ -654,6 +656,67 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     fillSettings(); renderStoryBar(); renderStatusPage(); renderContacts();
     setTimeout(function () { document.getElementById('name-sheet').hidden = true; }, 700);
   };
+  function paintNotifState() {
+    var el = document.getElementById('val-notif');
+    if (!el) return;
+    var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    if (perm === 'unsupported') { el.textContent = t('notif_unsupported'); return; }
+    if (perm === 'denied') { el.textContent = t('notif_blocked'); el.style.color = '#ef5b46'; return; }
+    if (perm === 'default') { el.textContent = t('notif_ask'); el.style.color = '#17b978'; return; }
+    el.textContent = t('notif_on');
+    el.style.color = '#17b978';
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (!reg.pushManager) { el.textContent = t('notif_no_push'); return; }
+        reg.pushManager.getSubscription().then(function (sub) {
+          el.textContent = sub ? t('notif_subscribed') : t('notif_need_sub');
+          el.style.color = sub ? '#17b978' : '#ef5b46';
+        }).catch(function () {});
+      }).catch(function () {});
+    }
+  }
+  async function ensurePush(force) {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) return false;
+    if (Notification.permission === 'default' && force) {
+      try { await Notification.requestPermission(); } catch (e) {}
+    }
+    if (Notification.permission !== 'granted') { paintNotifState(); return false; }
+    try {
+      var reg = await navigator.serviceWorker.ready;
+      if (!reg.pushManager) return false;
+      var sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(CFG.vapidPublic) });
+      }
+      if (sub && me) await sb.from('push_subs').upsert({ user_id: me.id, sub: sub.toJSON() });
+      paintNotifState();
+      return true;
+    } catch (e) { paintNotifState(); return false; }
+  }
+  var notifYes = document.getElementById('notif-yes');
+  if (notifYes) notifYes.onclick = async function () {
+    document.getElementById('notif-sheet').hidden = true;
+    try { localStorage.setItem('yn_notif_asked', '1'); } catch (e) {}
+    var ok = await ensurePush(true);
+    toast(ok ? t('notif_thanks') : t('notif_no_perm'), 2400);
+  };
+  var notifNo = document.getElementById('notif-no');
+  if (notifNo) notifNo.onclick = function () {
+    document.getElementById('notif-sheet').hidden = true;
+    try { localStorage.setItem('yn_notif_asked', '1'); } catch (e) {}
+  };
+  var notifFix = document.getElementById('row-notif');
+  if (notifFix) notifFix.addEventListener('click', function () { ensurePush(true); });
+
+  function maybeAskNotifications() {
+    try {
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'default') { ensurePush(false); return; }
+      if (localStorage.getItem('yn_notif_asked') === '1') return;
+      setTimeout(function () { document.getElementById('notif-sheet').hidden = false; }, 2500);
+    } catch (e) {}
+  }
+
   function askNotify() {
     if (!('Notification' in window)) { toast(t('toast_notify_unsupported'), 2200); return; }
     if (Notification.permission === 'granted') { sendTestNote(); return; }
@@ -1725,7 +1788,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 74;
+  var APP_V = 75;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
@@ -2323,6 +2386,14 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     if (s.data && s.data.session) {
       await enter(s.data.session.user);
       openFromLink();
+      var am = /[?&]answer=([0-9a-fA-F-]{36})/.exec(location.search || '');
+      if (am) {
+        var pid = am[1];
+        var kc = contacts.filter(function (x) { return x.id === pid; })[0];
+        peer = { id: pid, name: kc ? kc.name : '—' };
+        ensureSignal();
+        setTimeout(function () { if (callState === 'incoming') acceptCall(); }, 1200);
+      }
       var rm = /#room=([A-Za-z0-9]+)/.exec(location.hash || '');
       if (rm) openRoom(rm[1]);
     }
