@@ -880,7 +880,9 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     var others = ids.filter(function (x) { return x !== me.id; });
     if (ids.length > ROOM_MAX) { roomMsg(t('grp_full')); }
     others.forEach(function (uid) {
-      roomTile(uid, seen[uid]);
+      var el = roomTile(uid, seen[uid]);
+      var nm = el.querySelector('.tname');
+      if (nm && seen[uid] && nm.textContent !== seen[uid]) nm.textContent = seen[uid];
       if (roomStream && !roomPcs[uid] && me.id < uid) roomOffer(uid);
     });
     Object.keys(roomPcs).forEach(function (uid) { if (!seen[uid]) roomDrop(uid); });
@@ -1054,6 +1056,12 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       return false;
     }
     var remote = parseInt(j.web || 0, 10) || 0;
+    try {
+      var ih = await fetch('index.html?t=' + Date.now(), { cache: 'no-store' });
+      var it = await ih.text();
+      var mm = /app\.js\?v=(\d+)/.exec(it);
+      if (mm) remote = Math.max(remote, parseInt(mm[1], 10) || 0);
+    } catch (e) {}
     var apkRemote = parseInt(j.apk || 0, 10) || 0;
     var apkHere = apkVersion();
     if (apkRemote > apkHere && j.apkUrl) {
@@ -1594,7 +1602,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 67;
+  var APP_V = 68;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
