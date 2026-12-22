@@ -5,9 +5,14 @@
 
   var CFG = window.YN_CONFIG || {};
   var $ = function (s) { return document.querySelector(s); };
-  var sb = window.supabase.createClient(CFG.url, CFG.key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
-  });
+  var sb = null;
+  try {
+    if (window.supabase && window.supabase.createClient) {
+      sb = window.supabase.createClient(CFG.url, CFG.key, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      });
+    }
+  } catch (e) { sb = null; }
 
   var LANG = 'ar';
   function t(k, vars) {
@@ -1474,10 +1479,16 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
 
   (async function boot() {
     applyName();
+    // show the first screen immediately, never wait on the network for it
+    try { showAuth('login'); } catch (e) {}
+    if (!sb) { try { $('#auth-err').textContent = 'مشكل فالتحميل. سد التطبيق وحلو عاود'; } catch (e) {} return; }
     if (!CFG.url || !CFG.key) { $('#auth-err').textContent = 'الإعدادات ناقصة'; return; }
     var inv = new URLSearchParams(location.search).get('invite');
     if (inv) { $('#su-code').value = inv; showAuth('signup'); }
-    var s = await sb.auth.getSession();
+    var s = await Promise.race([
+      sb.auth.getSession().catch(function () { return { data: null }; }),
+      new Promise(function (res) { setTimeout(function () { res({ data: null }); }, 4000); })
+    ]);
     if (s.data && s.data.session) { await enter(s.data.session.user); openFromLink(); }
     else showAuth('login');
     if ('serviceWorker' in navigator) {
