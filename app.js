@@ -696,6 +696,13 @@
   var micBtn = document.getElementById('mic-btn');
   if (micBtn) micBtn.onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
+  function applyName() {
+    var n = (CFG && CFG.name) ? CFG.name : 'Twajr';
+    document.title = n;
+    var els = document.querySelectorAll('.brand');
+    for (var i = 0; i < els.length; i++) els[i].textContent = n;
+  }
+
   // ---------------- boot ----------------
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
@@ -736,6 +743,7 @@
   };
 
   (async function boot() {
+    applyName();
     if (!CFG.url || !CFG.key) { $('#login-err').textContent = 'الإعدادات ناقصة'; return; }
     var s = await sb.auth.getSession();
     if (s.data && s.data.session) await enter(s.data.session.user);
