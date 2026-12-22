@@ -125,7 +125,7 @@
     var box = $('#msgs');
     box.innerHTML = '';
     var r = await sb.from('messages')
-      .select('id,sender,kind,body,photo_path,created_at')
+      .select('id,sender,kind,body,photo_path,created_at,read_at')
       .order('created_at', { ascending: false })
       .limit(200);
     if (r.error) { toast('ما قدرتش نجيب الرسائل'); return; }
@@ -142,6 +142,7 @@
       seen[m.id] = true;
     });
     scrollBottom(true);
+    markRead();
   }
 
   function dayEl(text) {
@@ -182,6 +183,12 @@
     var t = document.createElement('span');
     t.className = 'time';
     t.textContent = hhmm(m.created_at);
+    if (m.sender === me.id) {
+      var tick = document.createElement('span');
+      tick.className = 'tick' + (m.read_at ? ' read' : '');
+      tick.textContent = m.read_at ? ' ✓✓' : ' ✓';
+      t.appendChild(tick);
+    }
     b.appendChild(t);
     row.appendChild(b);
     return row;
@@ -238,11 +245,31 @@
     requestAnimationFrame(function () { box.scrollTop = box.scrollHeight; });
   }
 
+
+  var marking = false;
+  async function markRead() {
+    if (marking || document.visibilityState !== 'visible' || !me) return;
+    marking = true;
+    try {
+      await sb.from('messages')
+        .update({ read_at: new Date().toISOString() })
+        .is('read_at', null)
+        .neq('sender', me.id);
+    } catch (e) {}
+    marking = false;
+  }
+
   function subscribeMessages() {
     if (msgChan) return;
     msgChan = sb.channel('yn-messages')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, function (p) {
         addMessage(p.new, true);
+        if (p.new && p.new.sender !== me.id) markRead();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, function (p) {
+        if (!p.new || p.new.sender !== me.id) return;
+        var row = document.querySelector('.row[data-id="' + p.new.id + '"] .tick');
+        if (row && p.new.read_at) { row.className = 'tick read'; row.textContent = ' ✓✓'; }
       })
       .subscribe();
   }
@@ -254,7 +281,7 @@
     if (!text) return;
     input.value = '';
     var r = await sb.from('messages').insert({ sender: me.id, kind: 'text', body: text })
-      .select('id,sender,kind,body,photo_path,created_at').single();
+      .select('id,sender,kind,body,photo_path,created_at,read_at').single();
     if (r.error) { toast('ما تصيفطاتش. عاود.'); input.value = text; return; }
     addMessage(r.data, false);
   };
@@ -271,7 +298,7 @@
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
       if (up.error) { toast('الصورة ما تصيفطاتش'); return; }
       var r = await sb.from('messages').insert({ sender: me.id, kind: 'photo', photo_path: path })
-        .select('id,sender,kind,body,photo_path,created_at').single();
+        .select('id,sender,kind,body,photo_path,created_at,read_at').single();
       if (r.error) { toast('الصورة ما تصيفطاتش'); return; }
       addMessage(r.data, false);
       toast('تصيفطات', 1200);
@@ -686,7 +713,7 @@
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: blob.type || 'audio/webm' });
       if (up.error) { toast('ما تصيفطاتش'); return; }
       var r = await sb.from('messages').insert({ sender: me.id, kind: 'voice', photo_path: path, body: String(dur) })
-        .select('id,sender,kind,body,photo_path,created_at').single();
+        .select('id,sender,kind,body,photo_path,created_at,read_at').single();
       if (r.error) { toast('ما تصيفطاتش'); return; }
       addMessage(r.data, false);
       toast('تصيفطات', 1200);
@@ -706,6 +733,7 @@
   // ---------------- boot ----------------
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
+      markRead();
       ensureSignalRetry().then(function () { if (signalReady) send({ t: 'hello' }); });
     }
   });
