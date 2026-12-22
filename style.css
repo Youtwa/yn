@@ -117,7 +117,8 @@ input,button{font-family:inherit}
 }
 #local-video.rear{transform:none}
 #call.video{padding:0;background:#000}
-#call.video .call-card{display:none}
+#call.video .call-card{display:block;position:static;max-width:none;gap:0}
+#call.video .call-actions .btn-round{box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #call.video #remote-video{display:block}
 #call.video #local-video{display:block}
 #call.video .call-actions{position:absolute;left:0;right:0;bottom:calc(30px + var(--safe-bottom));margin:0;z-index:4}
