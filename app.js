@@ -438,7 +438,12 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   }
   function intlPhone(raw) { return canonPhone(raw); }
   function hasBridge() {
-    return !!(window.TwajrApp && window.TwajrApp.hasContactsPicker && typeof window.TwajrApp.pickContacts === 'function');
+    // hasContactsPicker is the documented flag, but older wrappers only ship pickContacts;
+    // accept either so the button does not vanish on a build that can actually do it
+    if (!window.TwajrApp) return false;
+    if (typeof window.TwajrApp.pickContacts !== 'function') return false;
+    if (window.TwajrApp.hasContactsPicker === false) return false;
+    return true;
   }
   async function pickPhoneContacts() {
     // APK bridge contract: resolves {ok:true, contacts:[{name, number}]} or {ok:false, error}
@@ -1968,7 +1973,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 86;
+  var APP_V = 87;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
