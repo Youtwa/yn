@@ -435,21 +435,28 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     return d;
   }
   function hasBridge() {
-    return !!(window.TwajrApp && typeof window.TwajrApp.pickContacts === 'function');
+    return !!(window.TwajrApp && window.TwajrApp.hasContactsPicker && typeof window.TwajrApp.pickContacts === 'function');
   }
   async function pickPhoneContacts() {
+    // APK bridge contract: resolves {ok:true, contacts:[{name, number}]} or {ok:false, error}
     if (hasBridge()) {
+      var res;
       try {
-        var res = window.TwajrApp.pickContacts();
+        res = window.TwajrApp.pickContacts();
         if (res && typeof res.then === 'function') res = await res;
-        if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = []; } }
-        return res || [];
-      } catch (e) { return []; }
+      } catch (e) { return { ok: false, error: 'unavailable' }; }
+      if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = { ok: false, error: 'unavailable' }; } }
+      if (!res || typeof res !== 'object') return { ok: false, error: 'unavailable' };
+      if (res.ok === false) return { ok: false, error: res.error || 'unavailable' };
+      return { ok: true, contacts: res.contacts || [] };
     }
     if (navigator.contacts && navigator.contacts.select) {
-      return await navigator.contacts.select(['tel'], { multiple: true });
+      try {
+        var picked = await navigator.contacts.select(['tel'], { multiple: true });
+        return { ok: true, contacts: picked || [] };
+      } catch (e) { return { ok: false, error: 'cancelled' }; }
     }
-    return null;
+    return { ok: false, error: 'unavailable' };
   }
   function entriesToNumbers(picked) {
     var out = [];
@@ -481,15 +488,13 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
         var msg = document.getElementById('add-msg');
         box.innerHTML = '';
         msg.textContent = t('book_reading');
-        var picked = [];
-        try {
-          picked = await pickPhoneContacts();
-        } catch (e) {
-          msg.textContent = t('book_fail');
+        var res = await pickPhoneContacts();
+        if (!res || !res.ok) {
+          if (res && (res.error === 'cancelled' || res.error === 'empty')) { msg.textContent = ''; return; }
+          msg.textContent = res && res.error === 'denied' ? t('book_denied') : t('book_fail');
           return;
         }
-        if (picked === null) { msg.textContent = t('book_fail'); return; }
-        var nums = entriesToNumbers(picked);
+        var nums = entriesToNumbers(res.contacts);
         if (!nums.length) { msg.textContent = t('book_empty'); return; }
         nums = nums.slice(0, 40);
         msg.textContent = t('book_searching');
@@ -1932,7 +1937,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 80;
+  var APP_V = 81;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
