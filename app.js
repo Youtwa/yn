@@ -1249,7 +1249,7 @@
   function applyName() {
     var n = (CFG && (CFG.appName || CFG.name)) ? (CFG.appName || CFG.name) : 'Twajr';
     document.title = n;
-    var els = document.querySelectorAll('.brand');
+    var els = document.querySelectorAll('.brandname');
     for (var i = 0; i < els.length; i++) els[i].textContent = n;
   }
 
