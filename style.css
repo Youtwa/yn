@@ -354,3 +354,16 @@ input,button{font-family:inherit}
 .home-head.settings-head .hname{text-align:left;direction:ltr}
 .home-head.settings-head .peer{display:none}
 .home-head.settings-head .brand.small{text-align:left;font-size:15px;font-weight:700;color:#cfe6dc;margin-top:0}
+
+/* ---------- LTR (fr/en) ---------- */
+html[dir="ltr"] #auth .brand,html[dir="ltr"] #auth .tag,html[dir="ltr"] #auth form,
+html[dir="ltr"] #auth label,html[dir="ltr"] #auth .err,html[dir="ltr"] .switch{text-align:left}
+html[dir="ltr"] #auth input,html[dir="ltr"] .sheet input{text-align:left;direction:ltr}
+html[dir="ltr"] .home-head .hname{text-align:left}
+html[dir="ltr"] .home-head .brand.small{text-align:left}
+html[dir="ltr"] .slabel2{text-align:left}
+html[dir="ltr"] .slabel{text-align:center}
+html[dir="ltr"] .sheet{text-align:left}
+html[dir="ltr"] .sheet label{text-align:left}
+html[dir="ltr"] #chat header .peer{text-align:left;padding-right:0;padding-left:6px}
+html[dir="ltr"] .settings .pav-name{text-align:center}
