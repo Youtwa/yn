@@ -247,6 +247,8 @@
     });
     var btns = document.querySelectorAll('.tabbar .tab');
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === name);
+    var ab = document.getElementById('add-btn');
+    if (ab) ab.style.visibility = (name === 'chats') ? 'visible' : 'hidden';
     if (name === 'status') renderStatusPage();
     if (name === 'calls') renderCalls();
     if (name === 'settings') fillSettings();
