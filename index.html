@@ -231,8 +231,9 @@
 <div id="privacy-sheet" class="overlay" hidden>
   <div class="sheet">
     <h3 data-i18n="privacy_title">الخصوصية</h3>
-    <div class="srow"><span class="slabel2" data-i18n="privacy_who">شكون يشوف الحالة</span><span class="sval" data-i18n="privacy_who_val">صحابي</span></div>
-    <div class="srow"><span class="slabel2" data-i18n="privacy_ticks">علامات القراءة</span><span class="sval" data-i18n="privacy_ticks_val">خدامة</span></div>
+    <div class="srow" id="priv-who" role="button" tabindex="0"><span class="slabel2" data-i18n="privacy_who">شكون يشوف الحالة</span><span class="sval" id="priv-who-val">—</span></div>
+    <div class="srow" id="priv-ticks" role="button" tabindex="0"><span class="slabel2" data-i18n="privacy_ticks">علامات القراءة</span><span class="sval" id="priv-ticks-val">—</span></div>
+    <div class="srow" id="priv-lastseen" role="button" tabindex="0"><span class="slabel2" data-i18n="privacy_lastseen">آخر ظهور</span><span class="sval" id="priv-lastseen-val">—</span></div>
     <p class="shint" data-i18n="privacy_hint">التطبيق خاص بينك وبين صحابك فقط. حتى واحد آخر ما كيشوفش رسائلك.</p>
     <button id="privacy-close" class="link" data-i18n="close">سد</button>
   </div>
@@ -307,7 +308,7 @@
 
 <script src="vendor/supabase.js?v=45"></script>
 <script src="config.js?v=51"></script>
-<script src="i18n.js?v=58"></script>
-<script src="app.js?v=58"></script>
+<script src="i18n.js?v=59"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>
