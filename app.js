@@ -667,6 +667,13 @@
     try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   }
 
+  var outBtn = document.getElementById('out-btn');
+  if (outBtn) outBtn.onclick = async function () {
+    if (!confirm('بغيتي تخرج من الحساب؟')) return;
+    try { await sb.auth.signOut(); } catch (e) {}
+    location.reload();
+  };
+
   $('#call-btn').onclick = startCall;
   window.addEventListener('beforeunload', function () { if (callState !== 'idle') send({ t: 'bye' }); });
 
