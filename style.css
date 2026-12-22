@@ -476,7 +476,7 @@ html[data-theme="light"] .srow.snd .pp{background:#e8efe9;border-color:#d6ddd5;c
   text-shadow:none;
 }
 .row.me .bubble{background:#5d4133;color:#f7efe8;border-top-left-radius:4px}
-.row.you .bubble{background:#1f2c34;color:#e9f1f4;border-top-right-radius:4px}
+.row.you .bubble{background:#1e3a33;color:#e6f2ee;border-top-right-radius:4px}
 .row.me .bubble:after{
   content:"";position:absolute;top:0;left:-7px;width:0;height:0;
   border-top:0 solid transparent;border-bottom:10px solid transparent;border-left:8px solid #5d4133;
@@ -484,7 +484,7 @@ html[data-theme="light"] .srow.snd .pp{background:#e8efe9;border-color:#d6ddd5;c
 }
 .row.you .bubble:after{
   content:"";position:absolute;top:0;right:-7px;width:0;height:0;
-  border-top:0 solid transparent;border-bottom:10px solid transparent;border-left:8px solid #1f2c34;
+  border-top:0 solid transparent;border-bottom:10px solid transparent;border-left:8px solid #1e3a33;
 }
 .bubble .time{
   position:absolute;bottom:4px;left:10px;margin:0;font-size:11px;line-height:1;
