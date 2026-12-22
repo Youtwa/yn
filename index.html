@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 
@@ -86,18 +86,61 @@
     <div class="settings">
       <div class="pav" id="pav-wrap">
         <div class="pav-circle" id="pav">?</div>
-        <div class="pav-hint">بدل الصورة</div>
+        <div class="pav-name" id="pav-name">—</div>
       </div>
-      <div class="field">
-        <label for="set-name">سميتك</label>
-        <input id="set-name" type="text" autocomplete="name" placeholder="سميتك">
+
+      <div class="sgroup">
+        <div class="srow" id="row-name">
+          <span class="sicon">👤</span><span class="slabel2">حسابك</span>
+          <span class="sval" id="val-name">—</span><span class="schev">‹</span>
+        </div>
+        <div class="srow" id="row-phone">
+          <span class="sicon">📱</span><span class="slabel2">الرقم</span>
+          <span class="sval" id="val-phone">—</span><span class="schev"></span>
+        </div>
+        <div class="srow" id="row-photo">
+          <span class="sicon">🖼</span><span class="slabel2">الصورة</span>
+          <span class="sval" id="val-photo">بدلها</span><span class="schev">‹</span>
+        </div>
       </div>
-      <p id="set-msg" class="err"></p>
-      <button id="set-save" class="primary">سجل السميّة</button>
-      <div class="srow"><span>رقمك</span><b id="set-phone">—</b></div>
-      <div class="srow"><span>كود الدعوة</span><b id="set-invite">—</b></div>
-      <button id="invite-btn" class="primary ghost">صيفط رابط الدعوة</button>
-      <button id="logout" class="link danger">خروج من الحساب</button>
+
+      <div class="sgroup">
+        <div class="srow" id="row-privacy">
+          <span class="sicon">🛡</span><span class="slabel2">الخصوصية</span>
+          <span class="sval"></span><span class="schev">‹</span>
+        </div>
+      </div>
+
+      <div class="sgroup">
+        <div class="srow" id="row-notif">
+          <span class="sicon">🔔</span><span class="slabel2">الإشعارات</span>
+          <span class="sval"><span class="tgl on" id="tgl-notif"></span></span>
+        </div>
+        <div class="srow" id="row-theme">
+          <span class="sicon">🌙</span><span class="slabel2">المظهر</span>
+          <span class="sval">داكن</span><span class="schev">‹</span>
+        </div>
+      </div>
+
+      <div class="sgroup">
+        <div class="srow" id="row-invite">
+          <span class="sicon">🔑</span><span class="slabel2">كود الدعوة</span>
+          <span class="sval" id="val-invite">—</span><span class="schev">‹</span>
+        </div>
+      </div>
+
+      <div class="sgroup">
+        <div class="srow" id="row-help">
+          <span class="sicon">❓</span><span class="slabel2">المساعدة</span>
+          <span class="sval"></span><span class="schev">‹</span>
+        </div>
+      </div>
+
+      <div class="sgroup">
+        <div class="srow red" id="row-logout">
+          <span class="sicon">↩</span><span class="slabel2">خروج</span>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -147,6 +190,42 @@
   <input id="avatar-file" type="file" accept="image/*" hidden>
 </div>
 
+<!-- ============ edit name sheet ============ -->
+<div id="name-sheet" class="overlay" hidden>
+  <div class="sheet">
+    <h3>سميتك</h3>
+    <div class="field">
+      <label for="set-name">السمية</label>
+      <input id="set-name" type="text" autocomplete="name" placeholder="سميتك">
+    </div>
+    <p id="set-msg" class="err"></p>
+    <button id="set-save" class="primary">سجل</button>
+    <button id="name-close" class="link">سد</button>
+  </div>
+</div>
+
+<!-- ============ privacy sheet ============ -->
+<div id="privacy-sheet" class="overlay" hidden>
+  <div class="sheet">
+    <h3>الخصوصية</h3>
+    <div class="srow"><span class="slabel2">شكون يشوف الحالة</span><span class="sval">صحابي</span></div>
+    <div class="srow"><span class="slabel2">علامات القراءة</span><span class="sval">خدامة</span></div>
+    <p class="shint">التطبيق خاص بينك وبين صحابك فقط. حتى واحد آخر ما كيشوفش رسائلك.</p>
+    <button id="privacy-close" class="link">سد</button>
+  </div>
+</div>
+
+<!-- ============ help sheet ============ -->
+<div id="help-sheet" class="overlay" hidden>
+  <div class="sheet">
+    <h3>المساعدة</h3>
+    <p class="shint">زيد واحد من فوق بالرقم ديالو. إلا ما كانش مسجل، صيفط ليه رابط الدعوة.</p>
+    <p class="shint">باش تعيط: دخل للدردشة وضغط على الهاتف. خاص الجوج يكونو فاتحين التطبيق.</p>
+    <p class="shint">الحالة كتدوم 24 سوايع.</p>
+    <button id="help-close" class="link">سد</button>
+  </div>
+</div>
+
 <!-- ============ add contact sheet ============ -->
 <div id="add-sheet" class="overlay" hidden>
   <div class="sheet">
@@ -183,6 +262,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
