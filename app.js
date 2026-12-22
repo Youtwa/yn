@@ -49,6 +49,42 @@
     if (same(d, new Date(n.getTime() - 86400000))) return 'أمس';
     return d.toLocaleDateString('ar', { day: 'numeric', month: 'numeric' });
   }
+  function parseVoice(body) {
+    var s = String(body == null ? '' : body), i = s.indexOf('|');
+    var dur = parseInt(i < 0 ? s : s.slice(0, i), 10) || 0;
+    var peaks = i < 0 ? [] : s.slice(i + 1).split(',').map(Number).filter(function (x) { return isFinite(x) && x > 0; });
+    return { dur: dur, peaks: peaks };
+  }
+  var VBARS = 26;
+  function fakePeaks(seed) {
+    var h = 7;
+    for (var i = 0; i < String(seed).length; i++) h = (h * 31 + String(seed).charCodeAt(i)) % 99991;
+    var out = [];
+    for (var k = 0; k < VBARS; k++) { h = (h * 1103515245 + 12345) % 2147483648; out.push(0.28 + (h % 1000) / 1000 * 0.72); }
+    return out;
+  }
+  async function analyzePeaks(blob, n) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ctx = new AC();
+      var buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+      var data = buf.getChannelData(0), step = Math.floor(data.length / n) || 1, out = [];
+      for (var i = 0; i < n; i++) {
+        var start = i * step, max = 0;
+        for (var j = start; j < start + step && j < data.length; j += 6) {
+          var v = Math.abs(data[j]); if (v > max) max = v;
+        }
+        out.push(Math.max(0.1, Math.min(1, max * 1.7)));
+      }
+      try { ctx.close(); } catch (e) {}
+      return out;
+    } catch (e) { return null; }
+  }
+  function barsHTML(peaks) {
+    var h = '';
+    for (var i = 0; i < peaks.length; i++) h += '<i style="height:' + Math.round(Math.max(0.1, Math.min(1, peaks[i])) * 100) + '%"></i>';
+    return h;
+  }
   function fmtDur(s) { return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
   function avOf(path) { return path && path.indexOf('av:') === 0 ? path.slice(3) : null; }
   function avHTML(name, path, cls) {
@@ -583,25 +619,42 @@
     var b = document.createElement('div');
     b.className = 'bubble';
     if (m.kind === 'voice' && m.photo_path) {
+      var vp = parseVoice(m.body);
+      var peaks = vp.peaks.length ? vp.peaks : fakePeaks(m.photo_path);
+      if (peaks.length !== VBARS) {
+        var res = [];
+        for (var q = 0; q < VBARS; q++) res.push(peaks[Math.min(peaks.length - 1, Math.round(q * (peaks.length - 1) / (VBARS - 1)))] || 0.4);
+        peaks = res;
+      }
       var wrap = document.createElement('span');
       wrap.className = 'voice';
       var vb = document.createElement('button');
       vb.type = 'button'; vb.className = 'vbtn'; vb.textContent = '\u25B6';
+      var wave = document.createElement('span');
+      wave.className = 'vwave';
+      wave.innerHTML = '<span class="vbase">' + barsHTML(peaks) + '</span>' +
+                       '<span class="vfill"><span class="vfillin">' + barsHTML(peaks) + '</span></span>';
       var vd = document.createElement('span');
       vd.className = 'vdur';
-      vd.textContent = fmtDur(parseInt(m.body || '0', 10) || 0);
+      vd.textContent = fmtDur(vp.dur);
       var au = document.createElement('audio');
       au.preload = 'metadata'; au.style.display = 'none';
+      var fill = wave.querySelector('.vfill');
       vb.onclick = function (ev) {
         ev.stopPropagation();
         if (au.paused) { au.play().catch(function () {}); vb.textContent = '\u275A\u275A'; }
         else { au.pause(); vb.textContent = '\u25B6'; }
       };
-      au.onended = function () { vb.textContent = '\u25B6'; };
-      au.onloadedmetadata = function () {
-        if (isFinite(au.duration) && au.duration > 0) vd.textContent = fmtDur(Math.round(au.duration));
+      au.ontimeupdate = function () {
+        var d = au.duration;
+        if (isFinite(d) && d > 0) fill.style.width = Math.min(100, au.currentTime / d * 100) + '%';
+        if (isFinite(d) && d > 0) vd.textContent = fmtDur(Math.round(au.currentTime));
       };
-      wrap.appendChild(vb); wrap.appendChild(vd); wrap.appendChild(au);
+      au.onended = function () { vb.textContent = '\u25B6'; fill.style.width = '0%'; vd.textContent = fmtDur(vp.dur); };
+      au.onloadedmetadata = function () {
+        if (isFinite(au.duration) && au.duration > 0 && !vp.dur) vd.textContent = fmtDur(Math.round(au.duration));
+      };
+      wrap.appendChild(vb); wrap.appendChild(wave); wrap.appendChild(vd); wrap.appendChild(au);
       b.appendChild(wrap);
       loadMedia(m.photo_path, au);
     }
@@ -798,7 +851,9 @@
       var path = me.id + '/voice-' + Date.now() + '.webm';
       var up = await sb.storage.from('photos').upload(path, blob, { contentType: blob.type || 'audio/webm' });
       if (up.error) { toast('ما تصيفطاتش'); return; }
-      var r = await sb.from('messages').insert({ sender: me.id, recipient: peer.id, kind: 'voice', photo_path: path, body: String(dur) })
+      var pk = await analyzePeaks(blob, VBARS);
+      var vbody = String(dur) + '|' + (pk ? pk.map(function (x) { return x.toFixed(2); }).join(',') : '');
+      var r = await sb.from('messages').insert({ sender: me.id, recipient: peer.id, kind: 'voice', photo_path: path, body: vbody })
         .select('id,sender,recipient,kind,body,photo_path,created_at,read_at').single();
       if (r.error) { toast('ما تصيفطاتش'); return; }
       addMessage(r.data, false);
