@@ -115,6 +115,8 @@ input,button{font-family:inherit}
 }
 .hintline{color:#ef5b46;font-size:13px;min-height:18px;margin:2px 0 10px;text-align:center}
 
+.cnum{color:#8b9c94;font-size:12px;margin-inline-start:6px;direction:ltr}
+
 /* ---------- optimistic send ---------- */
 .bubble.pending{opacity:.62}
 .bubble.failed{box-shadow:inset 0 0 0 1px #ef5b46}
