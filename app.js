@@ -1288,7 +1288,13 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   // ---------------- in-app update ----------------
   var updateReady = false;
   function apkVersion() {
-    try { return parseInt(window.TCHAT_APK_VERSION || (window.TCHAT_APK && window.TCHAT_APK.version) || 0, 10) || 0; } catch (e) { return 0; }
+    try {
+      if (window.TwajrApp && typeof window.TwajrApp.versionCode === 'function') return parseInt(window.TwajrApp.versionCode(), 10) || 0;
+      return parseInt(window.TCHAT_APK_VERSION || (window.TCHAT_APK && window.TCHAT_APK.version) || 0, 10) || 0;
+    } catch (e) { return 0; }
+  }
+  function hasApkBridge() {
+    return !!(window.TwajrApp && typeof window.TwajrApp.installApk === 'function');
   }
   function setUpdateVal(txt, hot) {
     var el = document.getElementById('val-update');
@@ -1315,13 +1321,20 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     } catch (e) {}
     var apkRemote = parseInt(j.apk || 0, 10) || 0;
     var apkHere = apkVersion();
-    if (apkRemote > apkHere && j.apkUrl) {
+    if (apkRemote > apkHere && j.apkUrl && hasApkBridge()) {
       updateReady = true;
-      setUpdateVal(t('update_ready'), true);
-      if (!silent) {
-        if (window.confirm && !window.TCHAT_APK) { location.href = j.apkUrl; }
-        else { toast(t('update_apk'), 3000); location.href = j.apkUrl; }
-      }
+      setUpdateVal(t('update_applying'), true);
+      try {
+        var ir = window.TwajrApp.installApk(j.apkUrl);
+        if (ir && typeof ir.then === 'function') ir = await ir;
+        if (ir && ir.ok === false) {
+          var msg = (ir.error === 'need_install_permission') ? t('apk_perm') : t('update_fail');
+          setUpdateVal(msg, true);
+          toast(msg, 4200);
+          return true;
+        }
+        toast(t('update_apk'), 3000);
+      } catch (e) { toast(t('update_fail'), 2400); }
       return true;
     }
     if (remote > APP_V) {
@@ -1950,7 +1963,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 84;
+  var APP_V = 85;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
