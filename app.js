@@ -990,23 +990,16 @@
   }
 
   async function ensureSignal(force) {
-    if (ensureBusy || !peer) return;
+    if (ensureBusy) return;
     if (signalReady && !force) return;
     ensureBusy = true;
     try {
       if (callChan) { try { sb.removeChannel(callChan); } catch (e) {} callChan = null; signalReady = false; }
-      var key = pairKey();
-      var r = await sb.from('call_rooms').select('token').eq('pair', key).limit(1);
-      if (r.data && r.data.length) callToken = r.data[0].token;
-      else {
-        callToken = rand(16);
-        await sb.from('call_rooms').insert({ pair: key, token: callToken });
-      }
-      callChan = sb.channel('twajr-call-' + callToken, { config: { broadcast: { self: false } } });
+      callChan = sb.channel('twajr-signal', { config: { broadcast: { self: false } } });
       callChan.on('broadcast', { event: 'sig' }, function (msg) { onSignal(msg.payload); });
       var ok = await new Promise(function (res) {
         var done = false;
-        var t = setTimeout(function () { if (!done) { done = true; res(false); } }, 8000);
+        var t = setTimeout(function () { if (!done) { done = true; res(false); } }, 9000);
         callChan.subscribe(function (status) {
           if (status === 'SUBSCRIBED') { if (!done) { done = true; clearTimeout(t); res(true); } }
           else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
@@ -1016,7 +1009,7 @@
       });
       if (!ok) throw new Error('join failed');
       signalReady = true; setDot(true);
-      send({ t: 'hello' });
+      if (peer) send({ t: 'hello' });
     } finally { ensureBusy = false; }
   }
   async function ensureSignalRetry() {
@@ -1027,8 +1020,9 @@
     setDot(false); return false;
   }
   function send(obj) {
-    if (!callChan || !signalReady) return;
+    if (!callChan || !signalReady || !peer) return;
     obj.from = me.id;
+    obj.to = peer.id;
     callChan.send({ type: 'broadcast', event: 'sig', payload: obj });
   }
 
@@ -1125,7 +1119,14 @@
 
   async function onSignal(p) {
     if (!p || p.from === me.id) return;
+    if (p.to && p.to !== me.id) return;
     try {
+      if (!peer || peer.id !== p.from) {
+        if (callState === 'active' || callState === 'connecting') return;
+        var known = contacts.filter(function (c) { return c.id === p.from; })[0];
+        peer = { id: p.from, name: known ? known.name : '—' };
+        $('#chat-name').textContent = peer.name;
+      }
       if (p.t === 'hello') {
         if (callState === 'calling' && isCaller && pc && pc.localDescription) send({ t: 'offer', sdp: pc.localDescription });
         return;
