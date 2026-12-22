@@ -1019,8 +1019,10 @@
     }
     setDot(false); return false;
   }
+  var sigSent = 0, sigRecv = 0;
   function send(obj) {
     if (!callChan || !signalReady || !peer) return;
+    sigSent++;
     obj.from = me.id;
     obj.to = peer.id;
     callChan.send({ type: 'broadcast', event: 'sig', payload: obj });
@@ -1118,6 +1120,7 @@
   }
 
   async function onSignal(p) {
+    sigRecv++;
     if (!p || p.from === me.id) return;
     if (p.to && p.to !== me.id) return;
     try {
@@ -1335,6 +1338,7 @@
     state: function () {
       return {
         me: me && me.id, peer: peer && peer.id, callState: callState,
+        sig: signalReady, sent: sigSent, recv: sigRecv, ringing: !!window.__yn.ringing,
         pc: pc ? pc.connectionState : null, overlay: !$('#call').hidden,
         contacts: contacts.length, screen: $('#screen-chat').hidden ? 'list' : 'chat'
       };
