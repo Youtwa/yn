@@ -21,6 +21,37 @@
     if (String(v).indexOf('av:') === 0) return { av: String(v).slice(3) };
     try { var o = JSON.parse(v); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
   }
+var RINGS=[{"id": "ring-01", "ar": "كلاسيك", "fr": "Classique", "en": "Classic"}, {"id": "ring-02", "ar": "ماريمبا", "fr": "Marimba", "en": "Marimba"}, {"id": "ring-03", "ar": "أجراس", "fr": "Cloches", "en": "Bells"}, {"id": "ring-04", "ar": "طبل", "fr": "Tambour", "en": "Drum"}, {"id": "ring-05", "ar": "هادي", "fr": "Doux", "en": "Soft"}, {"id": "ring-06", "ar": "بيل", "fr": "Carillon", "en": "Chime"}, {"id": "ring-07", "ar": "حاد", "fr": "Aigu", "en": "Sharp"}, {"id": "ring-08", "ar": "عميق", "fr": "Grave", "en": "Deep"}, {"id": "ring-09", "ar": "نجوم", "fr": "Étoiles", "en": "Stars"}, {"id": "ring-10", "ar": "وتر", "fr": "Cordes", "en": "Strings"}, {"id": "ring-11", "ar": "خشبي", "fr": "Bois", "en": "Wooden"}, {"id": "ring-12", "ar": "ناي", "fr": "Flûte", "en": "Flute"}, {"id": "ring-13", "ar": "حنين", "fr": "Nostalgique", "en": "Nostalgic"}, {"id": "ring-14", "ar": "صافي", "fr": "Clair", "en": "Clear"}, {"id": "ring-15", "ar": "دف", "fr": "Daf", "en": "Daf"}, {"id": "ring-16", "ar": "مغربي", "fr": "Marocain", "en": "Moroccan"}, {"id": "ring-17", "ar": "ساعة", "fr": "Horloge", "en": "Clock"}, {"id": "ring-18", "ar": "طائر", "fr": "Oiseau", "en": "Bird"}, {"id": "ring-19", "ar": "ذهبي", "fr": "Doré", "en": "Golden"}, {"id": "ring-20", "ar": "لمعة", "fr": "Éclat", "en": "Glitter"}];
+var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id": "tone-02", "ar": "جرس صغير", "fr": "Clochette", "en": "Small bell"}, {"id": "tone-03", "ar": "بلوب", "fr": "Blop", "en": "Blop"}, {"id": "tone-04", "ar": "وتر", "fr": "Corde", "en": "String"}, {"id": "tone-05", "ar": "حاد", "fr": "Aigu", "en": "Sharp"}, {"id": "tone-06", "ar": "ناعم", "fr": "Doux", "en": "Soft"}, {"id": "tone-07", "ar": "نقطة", "fr": "Point", "en": "Point"}, {"id": "tone-08", "ar": "نغمتين", "fr": "Deux notes", "en": "Two notes"}, {"id": "tone-09", "ar": "خشب", "fr": "Bois", "en": "Wood"}, {"id": "tone-10", "ar": "لمعان", "fr": "Brillance", "en": "Shine"}];
+  var bufCache = {};
+  var ringUrl = 'audio/ringtones/ring-01.mp3';
+  var toneUrl = 'audio/tones/tone-01.mp3';
+  function soundList(kind) { return kind === 'ring' ? RINGS : TONES; }
+  function soundById(kind, id) {
+    var l = soundList(kind);
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    return l[0];
+  }
+  function soundName(kind, id) { var s = soundById(kind, id); return s[LANG] || s.ar; }
+  function soundUrl(kind, id) { return (kind === 'ring' ? 'audio/ringtones/' : 'audio/tones/') + soundById(kind, id).id + '.mp3'; }
+  function applySounds(about) {
+    var a = about || {};
+    ringUrl = soundUrl('ring', a.ring || 'ring-01');
+    toneUrl = soundUrl('tone', a.tone || 'tone-01');
+    bufCache = {};
+    if (typeof AC !== 'undefined' && AC) { loadBuf(ringUrl, function (d) { bufCache[ringUrl] = d; }); loadBuf(toneUrl, function (d) { bufCache[toneUrl] = d; }); }
+  }
+  function previewSound(kind, id) {
+    var url = soundUrl(kind, id);
+    unlockAudio();
+    var go = function (buf) { if (buf) playBuf(buf, false); };
+    if (bufCache[url]) return go(bufCache[url]);
+    if (!AC) return;
+    fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return AC.decodeAudioData(b); })
+      .then(function (d) { bufCache[url] = d; go(d); }).catch(function () {
+        var au = new Audio(url); au.volume = 1; au.play().catch(function () {});
+      });
+  }
   function applyLang(lang) {
     LANG = (lang === 'fr' || lang === 'en') ? lang : 'ar';
     document.documentElement.lang = LANG;
@@ -225,6 +256,7 @@
     $('#me-name').textContent = me.name;
     applyLang(parseAbout(me.about).lang || localStorage.getItem('yn_lang') || 'ar');
     applyTheme(parseAbout(me.about).theme || localStorage.getItem('yn_theme') || 'dark');
+    applySounds(parseAbout(me.about));
     showTab('chats');
     await loadContacts();
     loadStories();
@@ -536,6 +568,9 @@
     setT('val-name', me.name || '—');
     setT('val-phone', me.phone ? ('+' + digits(me.phone)) : '—');
     setT('val-invite', me.invite || '—');
+    var ab = parseAbout(me.about);
+    setT('val-ring', soundName('ring', ab.ring || 'ring-01'));
+    setT('val-tone', soundName('tone', ab.tone || 'tone-01'));
     var t = document.getElementById('tgl-notif');
     if (t) t.classList.toggle('on', localStorage.getItem('yn_notif') !== '0');
   }
@@ -616,6 +651,36 @@
     applyTheme(next);
     await saveAbout({ theme: next });
   };
+  var soundKind = 'ring';
+  function openSoundSheet(kind) {
+    soundKind = kind;
+    var ab = parseAbout(me.about);
+    var cur = kind === 'ring' ? (ab.ring || 'ring-01') : (ab.tone || 'tone-01');
+    var list = soundList(kind);
+    var box = document.getElementById('sound-list');
+    box.innerHTML = '';
+    list.forEach(function (s) {
+      var row = document.createElement('div');
+      row.className = 'srow snd' + (s.id === cur ? ' sel' : '');
+      row.innerHTML = '<button class="pp" aria-label="play">▶</button>' +
+        '<span class="slabel2">' + esc(s[LANG] || s.ar) + '</span>' +
+        (s.id === cur ? '<span class="chk">✓</span>' : '');
+      row.querySelector('.pp').onclick = function (ev) { ev.stopPropagation(); previewSound(kind, s.id); };
+      row.onclick = async function () {
+        var patch = {};
+        if (kind === 'ring') patch.ring = s.id; else patch.tone = s.id;
+        await saveAbout(patch);
+        applySounds(parseAbout(me.about));
+        fillSettings();
+        document.getElementById('sound-sheet').hidden = true;
+      };
+      box.appendChild(row);
+    });
+    document.getElementById('sound-sheet').hidden = false;
+  }
+  document.getElementById('row-ring').onclick = function () { openSoundSheet('ring'); };
+  document.getElementById('row-tone').onclick = function () { openSoundSheet('tone'); };
+  document.getElementById('sound-close').onclick = function () { document.getElementById('sound-sheet').hidden = true; };
   document.getElementById('row-lang').onclick = function () { document.getElementById('lang-sheet').hidden = false; };
   document.getElementById('lang-close').onclick = function () { document.getElementById('lang-sheet').hidden = true; };
   ['ar', 'fr', 'en'].forEach(function (code) {
@@ -1248,8 +1313,8 @@
         AC = new Ctx();
       }
       if (AC.state === 'suspended') AC.resume();
-      if (!ringBuf) loadBuf('audio/ring.mp3', function (d) { ringBuf = d; });
-      if (!toneBuf) loadBuf('audio/tone.mp3', function (d) { toneBuf = d; });
+      if (!bufCache[ringUrl]) loadBuf(ringUrl, function (d) { bufCache[ringUrl] = d; });
+      if (!bufCache[toneUrl]) loadBuf(toneUrl, function (d) { bufCache[toneUrl] = d; });
       var o = AC.createOscillator(), g = AC.createGain();
       g.gain.value = 0.0001;
       o.connect(g); g.connect(AC.destination);
@@ -1279,7 +1344,7 @@
     if (now - lastToneAt < 1500) return;
     lastToneAt = now;
     try {
-      if (AC && toneBuf) { var t1 = playBuf(toneBuf, false); if (t1) return; }
+      if (AC && (bufCache[toneUrl] || toneBuf)) { var t1 = playBuf(bufCache[toneUrl] || toneBuf, false); if (t1) return; }
       if (!toneAudio) { toneAudio = new Audio('audio/tone.mp3'); toneAudio.volume = 0.85; }
       toneAudio.currentTime = 0;
       toneAudio.play().catch(function () {});
@@ -1289,7 +1354,7 @@
     stopRing();
     try {
       unlockAudio();
-      var r1 = playBuf(ringBuf, true);
+      var r1 = playBuf(bufCache[ringUrl] || ringBuf, true);
       if (r1) { ringSrc = r1.src; ringGain = r1.gain; }
       if (!ringAudio) { ringAudio = new Audio('audio/ring.mp3'); ringAudio.loop = true; ringAudio.volume = 1; }
       if (!r1) { ringAudio.currentTime = 0; ringAudio.play().catch(function () {}); }
