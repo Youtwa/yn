@@ -208,7 +208,8 @@ window.I18N = {
   "book_none": "حتى واحد من هاد الناس ما كاين فـ T_CHAT.",
   "book_fail": "ما قدرتش نقرا جهات الاتصال.",
   "book_add": "زيد",
-  "book_added": "تزاد"
+  "book_added": "تزاد",
+  "book_denied": "ما عطيتيش إذن جهات الاتصال."
  },
  "fr": {
   "tag": "Chat et appels",
@@ -418,7 +419,8 @@ window.I18N = {
   "book_none": "Aucun de ces contacts n'est sur T_CHAT.",
   "book_fail": "Impossible de lire les contacts.",
   "book_add": "Ajouter",
-  "book_added": "Ajouté"
+  "book_added": "Ajouté",
+  "book_denied": "Vous n'avez pas autorisé les contacts."
  },
  "en": {
   "tag": "Chat and calls",
@@ -628,6 +630,7 @@ window.I18N = {
   "book_none": "None of them is on T_CHAT yet.",
   "book_fail": "Could not read the contacts.",
   "book_add": "Add",
-  "book_added": "Added"
+  "book_added": "Added",
+  "book_denied": "Contact permission was not given."
  }
 };
