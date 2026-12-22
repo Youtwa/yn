@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 
@@ -84,6 +84,10 @@
 
   <section id="tab-settings" class="tabpage" hidden>
     <div class="settings">
+      <div class="pav" id="pav-wrap">
+        <div class="pav-circle" id="pav">?</div>
+        <div class="pav-hint">بدل الصورة</div>
+      </div>
       <div class="field">
         <label for="set-name">سميتك</label>
         <input id="set-name" type="text" autocomplete="name" placeholder="سميتك">
@@ -140,6 +144,7 @@
   </form>
   <input id="file" type="file" accept="image/*" hidden>
   <input id="story-file" type="file" accept="image/*" hidden>
+  <input id="avatar-file" type="file" accept="image/*" hidden>
 </div>
 
 <!-- ============ add contact sheet ============ -->
