@@ -200,7 +200,15 @@ window.I18N = {
   "del_hint": "غادي يتحيد من اللائحة ديالك. الرسائل اللي بيناتكم ما كيتمسحوش من عندو، وحسابو ما كيتمسحش.",
   "del_yes": "حذف",
   "del_done": "تحيد من اللائحة",
-  "del_fail": "ما قدرتش نحيّدو. عاود."
+  "del_fail": "ما قدرتش نحيّدو. عاود.",
+  "add_from_book": "من جهات الاتصال",
+  "book_reading": "كنقرا جهات الاتصال…",
+  "book_searching": "كنقلب شكون في T_CHAT…",
+  "book_empty": "ما لقيت حتى رقم فاللائحة اللي ختارتي.",
+  "book_none": "حتى واحد من هاد الناس ما كاين فـ T_CHAT.",
+  "book_fail": "ما قدرتش نقرا جهات الاتصال.",
+  "book_add": "زيد",
+  "book_added": "تزاد"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -402,7 +410,15 @@ window.I18N = {
   "del_hint": "Il disparaît de votre liste. Vos messages ne sont pas supprimés chez lui, et son compte reste.",
   "del_yes": "Supprimer",
   "del_done": "Contact supprimé",
-  "del_fail": "Suppression impossible. Réessayez."
+  "del_fail": "Suppression impossible. Réessayez.",
+  "add_from_book": "Depuis mes contacts",
+  "book_reading": "Lecture des contacts…",
+  "book_searching": "Recherche sur T_CHAT…",
+  "book_empty": "Aucun numéro dans la sélection.",
+  "book_none": "Aucun de ces contacts n'est sur T_CHAT.",
+  "book_fail": "Impossible de lire les contacts.",
+  "book_add": "Ajouter",
+  "book_added": "Ajouté"
  },
  "en": {
   "tag": "Chat and calls",
@@ -604,6 +620,14 @@ window.I18N = {
   "del_hint": "He disappears from your list. Your messages are not deleted on his side, and his account stays.",
   "del_yes": "Delete",
   "del_done": "Contact deleted",
-  "del_fail": "Could not delete. Try again."
+  "del_fail": "Could not delete. Try again.",
+  "add_from_book": "From my contacts",
+  "book_reading": "Reading contacts…",
+  "book_searching": "Looking them up on T_CHAT…",
+  "book_empty": "No number in what you picked.",
+  "book_none": "None of them is on T_CHAT yet.",
+  "book_fail": "Could not read the contacts.",
+  "book_add": "Add",
+  "book_added": "Added"
  }
 };
