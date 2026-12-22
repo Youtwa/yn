@@ -275,6 +275,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
     $('#screen-contacts').hidden = false;
     $('#screen-chat').hidden = true;
     $('#me-name').textContent = me.name;
+    try { localStorage.setItem('yn_uid', me.id); localStorage.setItem('yn_name', me.name || ''); } catch (e) {}
     applyLang(parseAbout(me.about).lang || localStorage.getItem('yn_lang') || 'ar');
     applyTheme(parseAbout(me.about).theme || localStorage.getItem('yn_theme') || 'dark');
     applySounds(parseAbout(me.about));
@@ -1899,7 +1900,7 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
   $('#mic-btn').onclick = function () { if (rec) stopRecording(true); else startRecording(); };
 
   // ---------------- calls ----------------
-  var APP_V = 78;
+  var APP_V = 79;
   var ICE = CFG.ice || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var callChan = null, callToken = null, signalReady = false, ensureBusy = false;
   var pc = null, localStream = null, pendingOffer = null, pendingCands = [];
@@ -2489,8 +2490,21 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
 
   (async function boot() {
     applyName();
-    // show the first screen immediately, never wait on the network for it
-    try { showAuth('login'); } catch (e) {}
+    // a returning device shows its cached chats immediately; no flash of the login screen
+    var returning = false;
+    try {
+      var uid = localStorage.getItem('yn_uid');
+      var cname = localStorage.getItem('yn_name') || '';
+      if (uid) {
+        returning = true;
+        me = { id: uid, name: cname, phone: '', invite: '', about: null };
+        $('#auth').hidden = true;
+        $('#screen-contacts').hidden = false;
+        $('#me-name').textContent = cname;
+        paintCachedHome();
+      }
+    } catch (e) {}
+    if (!returning) { try { showAuth('login'); } catch (e) {} }
     if (!sb) { try { $('#auth-err').textContent = 'مشكل فالتحميل. سد التطبيق وحلو عاود'; } catch (e) {} return; }
     if (!CFG.url || !CFG.key) { $('#auth-err').textContent = 'الإعدادات ناقصة'; return; }
     var inv = new URLSearchParams(location.search).get('invite');
@@ -2499,6 +2513,10 @@ var TONES=[{"id": "tone-01", "ar": "نقرة", "fr": "Toc", "en": "Tap"}, {"id":
       sb.auth.getSession().catch(function () { return { data: null }; }),
       new Promise(function (res) { setTimeout(function () { res({ data: null }); }, 4000); })
     ]);
+    if (!(s.data && s.data.session) && returning) {
+      try { localStorage.removeItem('yn_uid'); localStorage.removeItem('yn_name'); } catch (e) {}
+      showAuth('login');
+    }
     if (s.data && s.data.session) {
       await enter(s.data.session.user);
       openFromLink();
