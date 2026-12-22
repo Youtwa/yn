@@ -1213,12 +1213,53 @@
     ev.currentTarget.innerHTML = on ? ICONS.micoff : ICONS.mic;
   }
   var ringAudio = null, toneAudio = null, lastToneAt = 0;
+  var AC = null, ringBuf = null, toneBuf = null, ringSrc = null, ringGain = null;
+  function loadBuf(url, set) {
+    try {
+      fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return AC.decodeAudioData(b); })
+        .then(function (d) { set(d); }).catch(function () {});
+    } catch (e) {}
+  }
+  function unlockAudio() {
+    try {
+      if (!AC) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        AC = new Ctx();
+      }
+      if (AC.state === 'suspended') AC.resume();
+      if (!ringBuf) loadBuf('audio/ring.mp3', function (d) { ringBuf = d; });
+      if (!toneBuf) loadBuf('audio/tone.mp3', function (d) { toneBuf = d; });
+      var o = AC.createOscillator(), g = AC.createGain();
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(AC.destination);
+      o.start(); o.stop(AC.currentTime + 0.02);
+    } catch (e) {}
+  }
+  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (ev) {
+    document.addEventListener(ev, unlockAudio, { passive: true });
+  });
+  function playBuf(buf, loop) {
+    if (!AC || !buf) return null;
+    if (AC.state === 'suspended') AC.resume();
+    var src = AC.createBufferSource();
+    src.buffer = buf; src.loop = !!loop;
+    var g = AC.createGain(); g.gain.value = 1;
+    src.connect(g); g.connect(AC.destination);
+    src.start();
+    return { src: src, gain: g };
+  }
+  function stopRingSrc() {
+    if (ringSrc) { try { ringSrc.stop(); } catch (e) {} try { ringSrc.disconnect(); } catch (e) {} ringSrc = null; }
+    if (ringGain) { try { ringGain.disconnect(); } catch (e) {} ringGain = null; }
+  }
   function playTone() {
     if (localStorage.getItem('yn_notif') === '0') return;
     var now = Date.now();
     if (now - lastToneAt < 1500) return;
     lastToneAt = now;
     try {
+      if (AC && toneBuf) { var t1 = playBuf(toneBuf, false); if (t1) return; }
       if (!toneAudio) { toneAudio = new Audio('audio/tone.mp3'); toneAudio.volume = 0.85; }
       toneAudio.currentTime = 0;
       toneAudio.play().catch(function () {});
@@ -1227,10 +1268,13 @@
   function startRing() {
     stopRing();
     try {
+      unlockAudio();
+      var r1 = playBuf(ringBuf, true);
+      if (r1) { ringSrc = r1.src; ringGain = r1.gain; }
       if (!ringAudio) { ringAudio = new Audio('audio/ring.mp3'); ringAudio.loop = true; ringAudio.volume = 1; }
-      ringAudio.currentTime = 0;
-      ringAudio.play().catch(function () {});
+      if (!r1) { ringAudio.currentTime = 0; ringAudio.play().catch(function () {}); }
       navigator.vibrate && navigator.vibrate([600, 400, 600, 400, 600]);
+      if (window.__yn) window.__yn.ringing = true;
       return;
     } catch (e) {}
     try {
@@ -1252,6 +1296,8 @@
     } catch (e) {}
   }
   function stopRing() {
+    stopRingSrc();
+    if (window.__yn) window.__yn.ringing = false;
     if (ringAudio) { try { ringAudio.pause(); ringAudio.currentTime = 0; } catch (e) {} }
     if (ringInt) { clearInterval(ringInt); ringInt = null; }
     if (ringCtx) { try { ringCtx.close(); } catch (e) {} ringCtx = null; }
