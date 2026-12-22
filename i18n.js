@@ -126,7 +126,11 @@ window.I18N = {
   "lang_saved": "اللغة تبدلت",
   "row_ring": "نغمة الرنين",
   "row_tone": "نغمة الرسائل",
-  "sounds_saved": "النغمة تبدلت"
+  "sounds_saved": "النغمة تبدلت",
+  "online": "متصل",
+  "last_seen": "آخر ظهور {t}",
+  "last_seen_today": "آخر ظهور اليوم {t}",
+  "last_seen_yesterday": "آخر ظهور أمس {t}"
  },
  "fr": {
   "tag": "Chat et appels",
@@ -254,7 +258,11 @@ window.I18N = {
   "lang_saved": "Langue changée",
   "row_ring": "Sonnerie",
   "row_tone": "Son des messages",
-  "sounds_saved": "Son changé"
+  "sounds_saved": "Son changé",
+  "online": "En ligne",
+  "last_seen": "Vu {t}",
+  "last_seen_today": "Vu aujourd'hui {t}",
+  "last_seen_yesterday": "Vu hier {t}"
  },
  "en": {
   "tag": "Chat and calls",
@@ -382,6 +390,10 @@ window.I18N = {
   "lang_saved": "Language changed",
   "row_ring": "Ringtone",
   "row_tone": "Message sound",
-  "sounds_saved": "Sound changed"
+  "sounds_saved": "Sound changed",
+  "online": "Online",
+  "last_seen": "Last seen {t}",
+  "last_seen_today": "Last seen today {t}",
+  "last_seen_yesterday": "Last seen yesterday {t}"
  }
 };
